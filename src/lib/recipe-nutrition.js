@@ -21,7 +21,7 @@ export { unitFamily, convertWithinFamily, convertQty };
 /**
  * Built-in density table — grams per US cup for the most common
  * cooking ingredients. Used by the "Auto-fill density" button on the
- * recipe nutrition recompute panel and by PantryEditor's "Look it up".
+ * recipe nutrition recompute panel and by the pantry sheet's "Look it up".
  *
  * Lookup is name-based (case-insensitive contains). Order matters:
  * more specific entries first so "all-purpose flour" beats "flour".
@@ -542,10 +542,16 @@ export function computeRecipeNutrition(ingredients, pantryById) {
       // the ingredient ended up contributing.
       const ratio = servingRatio(qtyNum, it.unit, pantry);
       if (ratio == null) {
-        const reason = (it.unit && pantry.serving_unit && unitFamily(it.unit) !== unitFamily(pantry.serving_unit) && !pantry.g_per_cup)
+        // A volume against a weight (or the other way) with no density:
+        // the pantry item and the fact that its density is what's missing
+        // go along, so the screen can open it at that field (#111).
+        // Only volume against weight: a density can't turn "2 eggs" into grams.
+        const fams = new Set([unitFamily(it.unit), unitFamily(pantry.serving_unit)]);
+        const needsDensity = !!(it.unit && pantry.serving_unit && fams.has('volume') && fams.has('weight') && !pantry.g_per_cup);
+        const reason = needsDensity
           ? `unit mismatch — set density on "${it.name}" to enable cross-family conversion`
           : `unit mismatch (${it.unit || '—'} vs ${pantry.serving_unit})`;
-        skipped.push({ name: it.name, reason });
+        skipped.push({ name: it.name, reason, pantry_id: pantry.id ?? null, needs_density: needsDensity });
         continue;
       }
       if (!Number.isFinite(ratio) || ratio <= 0) {

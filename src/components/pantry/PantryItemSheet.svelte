@@ -1,4 +1,5 @@
 <script>
+  import { lookupCommonDensity } from '../../lib/recipe-nutrition.js';
   import { failed } from '../../lib/messages.js';
   /**
    * PantryItemSheet — slide-up bottom sheet for a single pantry item.
@@ -184,7 +185,7 @@
     return {
       name: '', brand: '', barcode: '',
       in_stock: 1, quantity: '', unit: '',
-      serving_size: '', serving_unit: 'g',
+      serving_size: '', serving_unit: 'g', g_per_cup: '',
       notes: '', img_url: '',
       category: '', category_id: null,
       nutrition: {},
@@ -209,6 +210,7 @@
       if (asEdit) _startEdit();
     } catch (e) { loadError = e.message || $_('fail.load_item'); }
     finally { loading = false; }
+    if (focus === 'density' && item) _showDensity();
     // Used In first: on the phone each read waits its turn on the database.
     _loadUsedIn(id);
     _loadPantryCategories();
@@ -253,6 +255,37 @@
     usedInFlash = true;
     setTimeout(() => { usedInFlash = false; }, 1400);
   }
+  // ── Density (#111): grams per cup, so a recipe's tsp, tbsp or cups of
+  // this item count toward its nutrition (lib/recipe-nutrition.js). The
+  // full-page editor that had it isn't reachable any more; it lives here.
+  let densityEl;
+  // A density as saved: null when empty, undefined when out of range.
+  function _densityValue(v) {
+    if (v === '' || v == null) return null;
+    const n = Number(v);
+    return Number.isFinite(n) && n > 0 && n <= 5000 ? n : undefined;
+  }
+  function lookupDensity() {
+    const dens = lookupCommonDensity(draft?.name || '');
+    if (dens) {
+      draft.g_per_cup = dens;
+      showSuccess($_('done.density_set', { values: { name: draft.name, dens } }));
+    } else {
+      showError($_('done.no_density', { values: { name: draft?.name || '' } }));
+    }
+  }
+  // Opened from a recipe's "set density" note: the field, ready to type in.
+  async function _showDensity() {
+    if (!editing) _startEdit();
+    await tick();
+    const settle = 320 - (Date.now() - _openedAt);
+    if (settle > 0) await new Promise(r => setTimeout(r, settle));
+    if (!densityEl) return;
+    const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    densityEl.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' });
+    densityEl.focus({ preventScroll: true });
+  }
+
   // A variant's name as this sheet's Variants list shows it ("GreenWise").
   function _viaName(via, ctx) {
     const kid = ctx.children.find(v => v.id === via.id);
@@ -327,6 +360,7 @@
       category_id: item.category_id ?? null,
       serving_size: item.serving_size ?? '',
       serving_unit: item.serving_unit ?? 'g',
+      g_per_cup: item.g_per_cup ?? '',
       nutrition: item.nutrition && typeof item.nutrition === 'object' ? { ...item.nutrition } : {},
       expires_on: item.expires_on ?? '',
     };
@@ -933,6 +967,8 @@
   async function saveEdit() {
     if (gone) return;
     if (!draft.name?.trim()) { showError($_('pantry_sheet_extra.toast.name_required')); return; }
+    const dens = _densityValue(draft.g_per_cup);
+    if (dens === undefined) { showError($_('pantry_sheet_extra.toast.density_range')); return; }
     saving = true;
     try {
       const qtyNum = draft.quantity === '' || draft.quantity == null ? null : Number(draft.quantity);
@@ -948,6 +984,7 @@
         category_id: draft.category_id ?? null,
         serving_size: draft.serving_size === '' || draft.serving_size == null ? null : Number(draft.serving_size),
         serving_unit: draft.serving_unit || null,
+        g_per_cup: dens,
         nutrition: draft.nutrition && Object.keys(draft.nutrition).length ? draft.nutrition : null,
         expires_on: draft.expires_on || null,
         // Allergens (lib/allergens.js): null means nobody knows them yet.
@@ -1330,6 +1367,36 @@
                 <div class="stat-value">
                   {#if item.serving_size}
                     {item.serving_size} {item.serving_unit || 'g'}
+                  {:else}
+                    <span class="muted">{$_('pantry_sheet_extra.not_set')}</span>
+                  {/if}
+                </div>
+              {/if}
+            </div>
+          </div>
+          <!-- Density (#111): grams per cup, so a recipe's tsp, tbsp and
+               cups of this item count toward its nutrition. -->
+          <div class="stats density-row">
+            <div class="stat">
+              <div class="stat-label">{$_('pantry_editor_ui.density')}</div>
+              {#if editing}
+                <div class="stat-edit">
+                  <input class="input num" type="number" min="0" max="5000" step="any"
+                    bind:this={densityEl} bind:value={draft.g_per_cup}
+                    placeholder="120"
+                    aria-label={$_('pantry_editor_ui.density')} />
+                  <span class="density-unit">{$_('pantry_sheet_extra.g_per_cup')}</span>
+                  <button type="button" class="btn btn-secondary density-lookup" on:click={lookupDensity}
+                    disabled={!draft.name?.trim()} title={$_('pantry_editor_ui.density_lookup_title')}>
+                    <span class="material-symbols-rounded" aria-hidden="true">auto_awesome</span>
+                    {$_('pantry_editor_ui.density_lookup')}
+                  </button>
+                </div>
+                <div class="stat-hint">{$_('pantry_sheet_extra.density_hint')}</div>
+              {:else}
+                <div class="stat-value">
+                  {#if item.g_per_cup}
+                    {item.g_per_cup} {$_('pantry_sheet_extra.g_per_cup')}
                   {:else}
                     <span class="muted">{$_('pantry_sheet_extra.not_set')}</span>
                   {/if}
@@ -1979,6 +2046,12 @@
   .step-btn:disabled { opacity: 0.35; cursor: default; }
 
   .stats { display: flex; flex-direction: row; gap: 8px; align-items: stretch; }
+  .density-row { margin-top: 8px; }
+  .density-row .stat-edit { align-items: center; flex-wrap: wrap; }
+  .density-unit { font-size: 12px; color: var(--text-3); white-space: nowrap; }
+  .density-lookup { height: 32px; font-size: 12px; padding: 0 10px; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; }
+  .density-lookup .material-symbols-rounded { font-size: 16px; }
+  .stat-hint { font-size: 11px; color: var(--text-3); margin-top: 4px; line-height: 1.4; }
   .stat {
     min-width: 0;
     background: var(--surface-1);
