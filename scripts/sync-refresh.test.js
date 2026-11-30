@@ -180,7 +180,6 @@ const PAGES = {
   'src/components/diary/PlanCookDialog.svelte': ['recipes'],
   'src/components/pantry/PantryItemSheet.svelte': ['pantry_categories', 'pantry_items'],
   'src/routes/RecipeEditor.svelte': ['recipes'],
-  'src/routes/PantryEditor.svelte': ['pantry_items'],
 };
 // The text of each onSyncChanges(...) call in a source, up to its closing parenthesis.
 function callsOf(src) {

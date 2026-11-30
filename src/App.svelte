@@ -188,7 +188,6 @@
   // start-page bundle by roughly 30%.
   import { wrap } from 'svelte-spa-router/wrap';
   const RecipeEditor   = wrap({ asyncComponent: () => import('./routes/RecipeEditor.svelte') });
-  const PantryEditor   = wrap({ asyncComponent: () => import('./routes/PantryEditor.svelte') });
   const PantryItemLink = wrap({ asyncComponent: () => import('./routes/PantryItemLink.svelte') });
   const RecipeVersion  = wrap({ asyncComponent: () => import('./routes/RecipeVersion.svelte') });
   const Manage         = wrap({ asyncComponent: () => import('./routes/Manage.svelte') });
@@ -209,8 +208,10 @@
     '/recipes/:id/history/:rev': RecipeVersion,
     '/recipes/:id':        RecipeView,
     '/pantry':             Pantry,
-    '/pantry/edit':        PantryEditor,
-    '/pantry/edit/:id':    PantryEditor,
+    // The full-page editor is gone (#111): an old link or bookmark to it
+    // opens the item's sheet, or the Pantry.
+    '/pantry/edit':        PantryItemLink,
+    '/pantry/edit/:id':    PantryItemLink,
     '/pantry/:id':         PantryItemLink,
     '/diary':              CookDiary,
     '/shopping':           Shopping,
@@ -231,7 +232,7 @@
   // Hide bottom nav + sidebar on full-screen detail/editor pages.
   // `/recipes/` (with trailing slash) catches /recipes/:id and /recipes/edit*
   // while keeping nav visible on the bare `/recipes` list.
-  const NAV_HIDDEN = ['/wizard', '/profile', '/recipes/', '/pantry/edit', '/pantry/', '/cookbooks/', '/r/'];
+  const NAV_HIDDEN = ['/wizard', '/profile', '/recipes/', '/pantry/', '/cookbooks/', '/r/'];
   $: showNav       = !NAV_HIDDEN.some(p => $location.startsWith(p));
 
   let _viewportW = typeof window !== 'undefined' ? window.innerWidth : 1024;

@@ -379,9 +379,8 @@
     sheetOpen = true;
   }
 
-  // Editing happens on a dedicated /pantry/edit route (PantryEditor.svelte),
-  // mirroring NutriTrace's FoodEditor pattern. The legacy in-page modal
-  // state has been removed.
+  // Viewing, editing and adding all happen in the item sheet
+  // (PantryItemSheet.svelte); the full-page editor is gone (#111).
 
   // ── Selection mode ──────────────────────────────────────────────────
   // NT-family pattern: enter via long-press action sheet, exit via top-
@@ -763,12 +762,15 @@
     sheetFocus = focus;
     sheetPrefill = null;
     sheetItemId = it.id;
-    sheetStartInEdit = false;  // land in read view
+    // Read view, except to set its density (#111): straight to the field.
+    sheetStartInEdit = focus === 'density';
     sheetOpen = true;
   }
   // ?open=<id> (from #/pantry/<id>, or back from a recipe opened in a
   // sheet's Used In) opens that item's sheet; ?focus=used-in lands on the
-  // list. The query is dropped once read so a reload doesn't reopen it.
+  // list, ?focus=density on its density, ready to type (a recipe's "set
+  // density" note, #111). The query is dropped once read so a reload
+  // doesn't reopen it.
   $: _openFromQuery($querystring);
   function _openFromQuery(qs) {
     const q = new URLSearchParams(qs || '');
@@ -781,7 +783,8 @@
     }
     const id = parseInt(q.get('open'), 10);
     if (!Number.isInteger(id) || id <= 0) return;
-    openItem({ id }, { focus: q.get('focus') === 'used-in' ? 'used-in' : null });
+    const focus = q.get('focus');
+    openItem({ id }, { focus: focus === 'used-in' || focus === 'density' ? focus : null });
     replace('/pantry');
   }
 

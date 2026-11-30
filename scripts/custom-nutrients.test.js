@@ -69,7 +69,6 @@ test('the setting syncs with the account, like the visible-nutrients list', () =
 test('every place that enters or shows nutrition lists the custom ones', () => {
   for (const [file, needle] of [
     ['../src/components/recipe/NutritionFactsBox.svelte', 'allNutriments($customNutriments)'],
-    ['../src/routes/PantryEditor.svelte', 'asCustomNutriments($customNutriments)'],
     ['../src/routes/RecipeEditor.svelte', 'asCustomNutriments($customNutriments)'],
     ['../src/components/pantry/PantryItemSheet.svelte', 'asCustomNutriments($customNutriments)'],
   ]) {

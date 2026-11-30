@@ -10,7 +10,6 @@ import { readFileSync } from 'node:fs';
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
 const editors = {
-  'full-page editor': read('../src/routes/PantryEditor.svelte'),
   'pantry sheet': read('../src/components/pantry/PantryItemSheet.svelte'),
 };
 

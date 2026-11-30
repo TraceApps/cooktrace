@@ -1132,7 +1132,7 @@
       // so the inline "fix density" button knows which row to write to.
       const enriched = (result.skipped || []).map(s => {
         const m = byLowerName.get((s.name || '').toLowerCase());
-        return { ...s, pantry_id: m?.id ?? null, suggested_density: lookupCommonDensity(s.name) };
+        return { ...s, pantry_id: s.pantry_id ?? m?.id ?? null, suggested_density: lookupCommonDensity(s.name) };
       });
       recomputeResult = { ...result, skipped: enriched };
     } catch (e) {
@@ -1821,11 +1821,16 @@
                   {#each recomputeResult.skipped as row (row.name + row.reason)}
                     <li class="skipped-row">
                       <span class="skip-name" dir="auto">{row.name}</span>
-                      <span class="skip-reason">{row.reason}</span>
+                      <span class="skip-reason">{row.needs_density ? $_('recipe_view_ui.needs_density') : row.reason}</span>
                       {#if row.pantry_id && row.suggested_density}
                         <button class="btn btn-secondary tiny" on:click={() => fixDensityForSkip(row)}
                           title={$_('recipe_view_ui.set_density', { values: { density: row.suggested_density } })}>
                           {$_('recipe_view_ui.set_density', { values: { density: row.suggested_density } })}
+                        </button>
+                      {:else if row.pantry_id && row.needs_density}
+                        <!-- No built-in figure: the pantry item, at its density (#111). -->
+                        <button class="btn btn-secondary tiny" on:click={() => push(`/pantry?open=${row.pantry_id}&focus=density`)}>
+                          {$_('recipe_view_ui.open_density')}
                         </button>
                       {/if}
                     </li>
