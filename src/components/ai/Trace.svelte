@@ -587,6 +587,37 @@
             return { ok: true, pantry_item: { id: row.id, name: row.name, g_per_cup: row.g_per_cup ?? null } };
           } catch (e) { return { error: e.message || 'Failed' }; }
         }
+        case 'update_pantry_items': {
+          // #114: rename, translate or tidy pantry items, many at once. Only
+          // the fields given change; each item is its own save, so one that
+          // fails is named and the rest still go.
+          const list = Array.isArray(args?.items) ? args.items.slice(0, 100) : [];
+          if (!list.length) return { error: 'items required: [{ pantry_id, name?, brand?, notes?, category_id? }]' };
+          const changed = [], failed = [];
+          for (const it of list) {
+            const id = parseInt(it?.pantry_id, 10);
+            if (!Number.isFinite(id)) { failed.push({ pantry_id: it?.pantry_id ?? null, error: 'pantry_id required' }); continue; }
+            const patch = {};
+            if (typeof it.name === 'string') {
+              const name = it.name.trim();
+              if (!name) { failed.push({ pantry_id: id, error: 'name can\'t be empty' }); continue; }
+              patch.name = name;
+            }
+            if (typeof it.brand === 'string') patch.brand = it.brand.trim() || null;
+            if (typeof it.notes === 'string') patch.notes = it.notes.trim() || null;
+            if (it.category_id !== undefined && it.category_id !== null) {
+              const c = parseInt(it.category_id, 10);
+              patch.category_id = Number.isFinite(c) && c > 0 ? c : null;
+            }
+            if (!Object.keys(patch).length) { failed.push({ pantry_id: id, error: 'nothing to change' }); continue; }
+            try {
+              const before = await NtApi.getPantryItem(id).catch(() => null);
+              const row = await NtApi.updatePantryItem(id, patch);
+              changed.push({ id, was: before?.name ?? null, name: row?.name ?? patch.name ?? before?.name ?? null });
+            } catch (e) { failed.push({ pantry_id: id, error: e.message || 'Failed' }); }
+          }
+          return { ok: failed.length === 0, changed, failed };
+        }
         case 'set_pantry_stock': {
           try {
             const id = parseInt(args?.pantry_id, 10);

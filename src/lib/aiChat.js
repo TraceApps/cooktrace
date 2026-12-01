@@ -339,6 +339,31 @@ export const TOOLS = [
     },
   },
   {
+    name: 'update_pantry_items',
+    description: "Change existing pantry items: rename, translate, fix a brand, notes or category. Pass every item to change in one call (up to 100), each with its pantry_id from get_pantry and only the fields to change; the rest stay as they are. Use for 'translate my pantry to English', 'rename X to Y', 'move these to Spices'. For stock use set_pantry_stock; for density set_pantry_density.",
+    parameters: {
+      type: 'object',
+      properties: {
+        items: {
+          type: 'array',
+          description: 'One entry per item to change.',
+          items: {
+            type: 'object',
+            properties: {
+              pantry_id:   { type: 'integer', description: 'Pantry item id, from get_pantry' },
+              name:        { type: 'string',  description: 'New name' },
+              brand:       { type: 'string',  description: 'New brand; empty string clears it' },
+              notes:       { type: 'string',  description: 'New notes; empty string clears them' },
+              category_id: { type: 'integer', description: 'A category id from list_pantry_categories; 0 clears it' },
+            },
+            required: ['pantry_id'],
+          },
+        },
+      },
+      required: ['items'],
+    },
+  },
+  {
     name: 'set_pantry_stock',
     description: "Toggle whether a pantry item is in stock. Use for 'I'm out of butter' / 'I just restocked olive oil'. Pass the pantry_id from get_pantry.",
     parameters: {

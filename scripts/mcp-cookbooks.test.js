@@ -241,3 +241,24 @@ test('MCP: list cookbooks and add or remove recipes', { skip, timeout: 120000 },
     assert.equal(await fetch(t.srv.base + `/api/cookbooks/${patsBook.id}/recipes`, { method: 'POST' }).then(r => r.status) >= 400, true);
   } finally { await t.stop(); }
 });
+
+test('MCP: update_pantry_item renames and tidies only your own items (#114)', { skip, timeout: 90000 }, async () => {
+  const t = await start();
+  try {
+    const tools = await t.agent('tools/list');
+    assert.ok(tools.includes('update_pantry_item'));
+    assert.ok(!(await t.reader('tools/list')).includes('update_pantry_item'), 'mcp:read alone can only list');
+    const oignon = await t.json('POST', '/api/pantry', { name: 'Oignon', brand: 'Marque', notes: 'cave' }, t.admin);
+    const spices = await t.json('POST', '/api/pantry/categories', { name: 'Spices' }, t.admin);
+    const r = await t.agent('update_pantry_item', { item_id: oignon.id, name: 'Onion', brand: null, category_id: spices.id });
+    assert.equal(r.error, null, r.error);
+    assert.deepEqual([r.data.was, r.data.name], ['Oignon', 'Onion']);
+    const row = await t.json('GET', `/api/pantry/${oignon.id}`, null, t.admin);
+    assert.deepEqual([row.name, row.brand, row.notes, row.category_id], ['Onion', null, 'cave', spices.id], 'notes untouched');
+    assert.match((await t.agent('update_pantry_item', { item_id: oignon.id })).error, /Nothing to change/);
+    assert.match((await t.agent('update_pantry_item', { item_id: oignon.id, category_id: 999999 })).error, /isn't one of your pantry categories/);
+    const pats = await t.json('POST', '/api/pantry', { name: 'Pat Salt' }, t.member);
+    assert.match((await t.agent('update_pantry_item', { item_id: pats.id, name: 'Mine' })).error, /not found/);
+    assert.equal((await t.json('GET', `/api/pantry/${pats.id}`, null, t.member)).name, 'Pat Salt');
+  } finally { await t.stop(); }
+});
