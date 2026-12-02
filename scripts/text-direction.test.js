@@ -58,7 +58,7 @@ test('recipe rows put their box, amount and number on the reading side', () => {
   assert.match(compare, /<li class="row \{x\.kind\}" dir=\{textDir\(\(x\.to \|\| x\.from\)\.name \|\| \(x\.to \|\| x\.from\)\.note\)\}>/);
   assert.match(compare, /<li class="row \{x\.kind\}" dir=\{textDir\(stepText\(x\.to \|\| x\.from\)\)\}>/);
   assert.match(read('../src/routes/Shopping.svelte'), /<li class="row" dir=\{textDir\(it\.name\)\}/);
-  assert.match(read('../src/components/ai/Trace.svelte'), /<div class="bubble" dir="auto">/);
+  assert.match(read('../src/components/ai/Trace.svelte'), /<div class="bubble" dir="auto"/);
   // Inputs type either way.
   assert.match(read('../src/components/ui/Combobox.svelte'), /dir="auto"/);
   assert.match(read('../src/components/ui/UnitPicker.svelte'), /class="input unit-input" dir="auto"/);
