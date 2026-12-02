@@ -4016,6 +4016,37 @@
   "app_ui": {
     "open_menu": "Open menu"
   },
+  "trace_turn": {
+    "printed_only": "The model wrote out a tool step instead of running it, so nothing was done. Try again, or pick a model that supports tools in Settings > AI Assistant.",
+    "printed_some": "Left out a tool step the model wrote as text: it ran nothing.",
+    "count": "{count}",
+    "some_failed": "{count} failed",
+    "failed": "failed"
+  },
+  "trace_steps": {
+    "get_recipes": "Searched your recipes",
+    "read_recipes": "Read recipes",
+    "list_recipe_categories": "Looked at your recipe categories",
+    "get_recipe": "Opened a recipe",
+    "get_recipe_history": "Looked at a recipe's history",
+    "get_pantry": "Looked at your pantry",
+    "list_pantry_categories": "Looked at your pantry categories",
+    "find_recipes_from_pantry": "Matched recipes to your pantry",
+    "get_diary": "Looked at your cook diary",
+    "get_shopping_list": "Looked at your shopping list",
+    "get_cookbooks": "Looked at your cookbooks",
+    "get_cookbook": "Opened a cookbook",
+    "log_cook": "Logged a cook",
+    "plan_cook": "Planned a cook",
+    "add_to_shopping": "Added to your shopping list",
+    "add_to_pantry": "Added to your pantry",
+    "set_pantry_density": "Set a density",
+    "update_pantry_items": "Changed pantry items",
+    "set_pantry_stock": "Changed stock",
+    "add_to_cookbook": "Added to a cookbook",
+    "import_recipe_from_url": "Imported a recipe",
+    "create_recipe": "Created a recipe"
+  },
   "trace_ui": {
     "image_attached": "(image attached)",
     "calling_tool": "Calling {tool}…",

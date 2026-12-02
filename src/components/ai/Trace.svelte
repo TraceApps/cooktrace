@@ -1,4 +1,8 @@
 <script>
+  import { splitPrintedCalls, stepFrom, toolWords, traceMarkdown } from '../../lib/trace-turn.js';
+  import { TOOL_REPEATED } from '../../lib/trace-reply.js';
+  // A call the turn's guards held back ran nothing: not a step, and not a failure.
+  const _notRun = r => r?.error === TOOL_SKIPPED || r?.error === TOOL_REPEATED;
   import { pastedImage } from '../../lib/paste-image.js';
   import { failed } from '../../lib/messages.js';
   /**
@@ -46,7 +50,7 @@
   import { NtApi } from '../../lib/api.js';
   import { isNative } from '../../lib/platform.js';
   import { onBackInView } from '../../lib/sync-refresh.js';
-  import { callAI, callAIProxy, TOOLS, setToolHandler, AI_DEFAULT_MODELS } from '../../lib/aiChat.js';
+  import { callAI, callAIProxy, TOOLS, TOOL_SKIPPED, setToolHandler, AI_DEFAULT_MODELS } from '../../lib/aiChat.js';
 
   import { foldText } from '../../lib/search-text.js';
   import { listRecipes, readRecipes, summariseRecipe as _summariseRecipe, fullRecipe as _fullRecipe } from '../../lib/trace-recipes.js';
@@ -728,7 +732,9 @@ You have tool access to the user's recipe library, pantry, cook diary, shopping 
 
 To go through the whole library (every recipe with an ingredient, every dessert, a check of each recipe), page through get_recipes with offset until complete is true, read the recipes you need in full with read_recipes in batches, and say whether you covered everything.
 
-When you write to the user's data, summarise what you did briefly and concretely (e.g. "Logged 'Spaghetti Bolognese' as cooked today, count is now 7"). Keep replies short and actionable. Use the user's preferred units. If a tool returns { error: ... }, tell the user what went wrong and how to fix it.`;
+When you write to the user's data, summarise what you did briefly and concretely (e.g. "Logged 'Spaghetti Bolognese' as cooked today, count is now 7"). Keep replies short and actionable. Use the user's preferred units. If a tool returns { error: ... }, tell the user what went wrong and how to fix it.
+
+To act, call the tool. Never write a tool call or tool syntax into your reply as text: nothing runs that way. If something can't be done with your tools, say so plainly. Light markdown is fine (bold, short lists).`;
   }
 
   async function send({ smartLog = false } = {}) {
@@ -754,6 +760,8 @@ When you write to the user's data, summarise what you did briefly and concretely
     busy = true;
     toolStatus = '';
     await tick(); _scrollToBottom();
+    // Each tool this turn ran, and how it went, shown under the reply (#115).
+    const steps = [];
 
     try {
       const provider = $aiProvider;
@@ -781,17 +789,23 @@ When you write to the user's data, summarise what you did briefly and concretely
             systemPrompt: _systemPrompt(smartLog),
             tools: TOOLS,
             onToolCall: (toolName) => { toolStatus = $_('trace_ui.calling_tool', { values: { tool: toolName.replace(/_/g, ' ') } }); },
+            onToolResult: (toolName, result) => { if (!_notRun(result)) steps.push(stepFrom(toolName, result)); },
             onToolsUnsupported,
           });
       // No words: said as an error, never shown or saved as a blank answer
       // (TraceApps/nutritrace#286).
       if (!String(reply ?? '').trim()) throw new Error($_('trace_reply.stopped_empty'));
-      messages = [...messages, { role: 'assistant', content: reply, time: _fmtTime() }];
+      // A tool call the model wrote out as text ran nothing (#115): it's
+      // taken out of the reply, and a reply that was only that says so.
+      const { text: said, printed } = splitPrintedCalls(String(reply), TOOLS.map(t => t.name));
+      const content = said || $_('trace_turn.printed_only');
+      messages = [...messages, { role: 'assistant', content, time: _fmtTime(), steps, printed: printed.length ? printed : null, printedOnly: !said }];
       if (toolsNote) messages = toolsNotice.add(messages, $_(toolsNote));
-      NtApi.post('/api/ai/history', { role: 'assistant', content: reply })
+      NtApi.post('/api/ai/history', { role: 'assistant', content })
         .catch(e => console.warn('[Trace] history save (assistant) failed:', e?.message || e));
     } catch (e) {
-      messages = [...messages, { role: 'assistant', content: `⚠ ${e.message || $_('trace_ui.request_failed')}`, time: _fmtTime() }];
+      // Steps it took before failing (writes included) stay visible with the error.
+      messages = [...messages, { role: 'assistant', content: `⚠ ${e.message || $_('trace_ui.request_failed')}`, time: _fmtTime(), steps, printedOnly: true }];
     } finally {
       busy = false;
       toolStatus = '';
@@ -799,6 +813,19 @@ When you write to the user's data, summarise what you did briefly and concretely
       await tick(); _scrollToBottom();
     }
   }
+  // markdown-it loads lazily the first time the open panel has a reply to
+  // show (#115, as LiftTrace does): html off, so a reply can't add markup;
+  // breaks keep single newlines. Until it lands, replies show as plain text.
+  let md = null;
+  let mdLoading = null;
+  function loadMd() {
+    if (mdLoading) return;
+    mdLoading = import('markdown-it').then(mod => {
+      md = traceMarkdown(mod.default);
+    }).catch(() => { mdLoading = null; });
+  }
+  $: if (messages.some(m => m.role === 'assistant')) loadMd();
+
   // Used by Smart Log auto-submit. Same as send() but flagged so the
   // system prompt nudges Trace toward immediate tool execution.
   function sendMessage(opts = {}) { return send(opts); }
@@ -1196,13 +1223,28 @@ When you write to the user's data, summarise what you did briefly and concretely
             {#if m.role === 'assistant'}
               <div class="msg-avatar"><svelte:component this={Mascot} size={24} /></div>
             {/if}
-            <div class="bubble" dir="auto">
+            <div class="bubble" dir="auto" class:md-bubble={m.role === 'assistant' && md}>
               {#if m.preview}
                 <img class="msg-img" src={m.preview} alt="" />
               {/if}
-              {m.content}
-            </div>
+              <!-- Light markdown (#115); html off, so a reply can't add markup. Kept on
+                   one line: the bubble is pre-wrap, so spaces here would show. -->
+              {#if m.role === 'assistant' && md && !m.printedOnly}{@html md.render(String(m.content || ''))}{:else}{m.content}{/if}</div>
           </div>
+          {#if m.role === 'assistant' && (m.steps?.length || (m.printed && !m.printedOnly))}
+            <!-- The steps this reply took (#115), each with how it went. -->
+            <ul class="turn-steps">
+              {#each m.steps || [] as st}
+                <li class="turn-step" class:failed={!st.ok} title={st.error || ''}>
+                  <span class="material-symbols-rounded" aria-hidden="true">{st.ok ? 'check_circle' : 'error'}</span>
+                  <span>{$_(`trace_steps.${st.name}`, { default: toolWords(st.name) })}{#if st.ok && st.count != null && st.count > 0}{' · '}{$_('trace_turn.count', { values: { count: st.count } })}{/if}{#if st.failed}{' · '}{$_('trace_turn.some_failed', { values: { count: st.failed } })}{/if}{#if !st.ok}{' · '}{$_('trace_turn.failed')}{/if}</span>
+                </li>
+              {/each}
+              {#if m.printed && !m.printedOnly}
+                <li class="turn-step printed"><span class="material-symbols-rounded" aria-hidden="true">info</span><span>{$_('trace_turn.printed_some')}</span></li>
+              {/if}
+            </ul>
+          {/if}
           {/if}
         {/each}
         {#if busy}
@@ -1766,4 +1808,20 @@ When you write to the user's data, summarise what you did briefly and concretely
   .send-btn:not(:disabled):hover  { transform: scale(1.08); }
   .send-btn:not(:disabled):active { transform: scale(0.94); }
   .send-btn .material-symbols-rounded { font-size: 20px; }
+  /* The steps a reply took (#115). */
+  .turn-steps { list-style: none; margin: 4px 0 6px 34px; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+  .turn-step { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--text-3); }
+  .turn-step .material-symbols-rounded { font-size: 14px; color: var(--accent); }
+  .turn-step.failed .material-symbols-rounded { color: var(--danger, #d33); }
+  .turn-step.printed .material-symbols-rounded { color: var(--text-3); }
+  /* Markdown in a reply: compact, inside the bubble. */
+  /* The rendered HTML carries its own blocks: the bubble's pre-wrap would show its newlines. */
+  .md-bubble { white-space: normal; }
+  .md-bubble :global(p) { margin: 0 0 6px; }
+  .md-bubble :global(p:last-child) { margin-bottom: 0; }
+  .md-bubble :global(ul), .md-bubble :global(ol) { margin: 2px 0 6px; padding-left: 18px; }
+  .md-bubble :global(li) { margin: 1px 0; }
+  .md-bubble :global(code) { font-size: 12px; background: var(--surface-2); padding: 1px 4px; border-radius: 4px; }
+  .md-bubble :global(pre) { white-space: pre-wrap; background: var(--surface-2); padding: 6px 8px; border-radius: 6px; margin: 4px 0; }
+  .md-bubble :global(h1), .md-bubble :global(h2), .md-bubble :global(h3) { font-size: 14px; margin: 4px 0; }
 </style>
