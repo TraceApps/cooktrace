@@ -7,6 +7,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+---
+
+## [1.5.0-dev03] - 2026-12-02 (pre-release)
+
 ### Added
 
 - **Trace renames, translates and tidies pantry items** ([#114](https://github.com/TraceApps/cooktrace/issues/114), thanks @Neliel999). Trace could read the pantry but not change an item, so "translate my pantry to English" read it and stopped. It can now change the name, brand, notes or category of many items in one go, only what you asked; agents get the same with the MCP tool `update_pantry_item`.
