@@ -7,6 +7,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **The watch asks for its update permission itself.** The first watch update needs Install unknown apps, and Android's own screen for it sent a Pixel Watch to the top of Settings, where nothing showed where it is. CookTrace now shows Allow Updates: tap it and you land on CookTrace's own page, where Install unknown apps then OK is all it takes, and the update installs as you come back. [Updates](https://traceapps.github.io/docs/cooktrace/wear/#updates)
+
 ---
 
 ## [1.5.0-dev03] - 2026-12-02 (pre-release)
