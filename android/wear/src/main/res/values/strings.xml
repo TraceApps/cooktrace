@@ -3,4 +3,6 @@
     <string name="app_name">CookTrace</string>
     <string name="tile_description">Your shopping list and the cook you are in</string>
     <string name="complication_label">CookTrace to buy</string>
+    <string name="allow_updates_title">Allow Updates</string>
+    <string name="allow_updates_text">CookTrace updates itself from GitHub, and your watch needs to allow that once. On the next screen, tap Install unknown apps, then OK.</string>
 </resources>
