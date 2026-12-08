@@ -153,11 +153,30 @@
   // dedicated single-source render reads from offResults / usdaResults
   // directly, and the all-mode render merges them.
   $: { _runExternalSearch(query, searchSource, pinnedSources); }
+  // A source whose search got no answer ('off', 'usda', 'nt'), said in place
+  // of "no results"; and whether Open Food Facts answered without the Search
+  // Country because it refused the filter (TraceApps/nutritrace#355).
+  let failedSources = {};
+  let offCountryDropped = false;
+  const _FAILED_LABEL = { off: 'Open Food Facts', usda: 'USDA', nt: 'NutriTrace' };
+  // Only sources this view searches for the person: in All with sources
+  // pinned, the others are fetched but not shown, so not named either.
+  $: _failedNames = Object.keys(failedSources)
+    .filter(k => failedSources[k] && (searchSource !== 'all' || (pinnedSources, _isSourceActive(k))))
+    .map(k => _FAILED_LABEL[k]);
+  $: _offCountryNote = offCountryDropped && (searchSource !== 'all' || (pinnedSources, _isSourceActive('off')));
+  // The search the screen shows: an older one that answers late (a retry
+  // without the country takes two requests) leaves it alone.
+  let _searchSeq = 0;
+
   function _runExternalSearch(q, src, _pinned) {
     clearTimeout(_searchTimer);
+    const seq = ++_searchSeq;
     offResults = [];
     usdaResults = [];
     ntResults = [];
+    failedSources = {};
+    offCountryDropped = false;
     if (src === 'local' || !q.trim()) return;
     // In all-mode (or multi), fetch every source the user has enabled.
     // In single-source mode, fetch only that source.
@@ -168,21 +187,25 @@
     externalLoading = true;
     _searchTimer = setTimeout(async () => {
       try {
-        const [offR, usdaR, ntR] = await Promise.all([
+        // Each source on its own: one that fails doesn't empty the others,
+        // and it's named instead of looking like no results.
+        const settled = await Promise.allSettled([
           wantOff  ? OFF.searchByName(q.trim())               : Promise.resolve([]),
           wantUsda ? USDA.searchByName(q.trim(), 1, $usdaApiKey) : Promise.resolve([]),
           wantNt   ? NT.searchByName(q.trim())                : Promise.resolve([]),
         ]);
-        offResults  = offR  || [];
-        usdaResults = usdaR || [];
-        ntResults   = ntR   || [];
-      } catch (e) {
-        offResults = [];
-        usdaResults = [];
-        ntResults = [];
-        showError(failed('fail.search', e));
+        if (seq !== _searchSeq) return;
+        const [offR, usdaR, ntR] = settled;
+        const got = r => (r.status === 'fulfilled' ? r.value || [] : []);
+        offResults  = got(offR);
+        usdaResults = got(usdaR);
+        ntResults   = got(ntR);
+        offCountryDropped = !!offResults.countryDropped;
+        // USDA refusing the key says so, not "check the connection".
+        const why = r => (r.status !== 'rejected' ? false : (r.reason?.status === 401 || r.reason?.status === 403) ? 'key' : true);
+        failedSources = { off: why(offR), usda: why(usdaR), nt: why(ntR) };
       } finally {
-        externalLoading = false;
+        if (seq === _searchSeq) externalLoading = false;
       }
     }, 350);
   }
@@ -1419,8 +1442,17 @@
           <div class="state empty">
             <span class="material-symbols-rounded empty-icon">search_off</span>
             <p>{$_('pantry_page.no_results_all')}</p>
+            {#if _failedNames.length}
+              <p class="ext-note">{$_('pantry.external.not_searched', { values: { sources: _failedNames.join(', ') } })}</p>
+            {/if}
           </div>
         {:else}
+          {#if _failedNames.length}
+            <p class="ext-note">{$_('pantry.external.not_searched', { values: { sources: _failedNames.join(', ') } })}</p>
+          {/if}
+          {#if _offCountryNote}
+            <p class="ext-note">{$_('pantry.external.off_country_dropped')}</p>
+          {/if}
           <ul class="items">
             {#each _allModeItems as r, i (r._source + ':' + i + ':' + (r.barcode || r.name))}
               <!-- svelte-ignore a11y-click-events-have-key-events a11y-no-noninteractive-element-interactions -->
@@ -1475,8 +1507,14 @@
           </div>
         {:else if externalResults.length === 0}
           <div class="state empty">
-            <span class="material-symbols-rounded empty-icon">search_off</span>
-            <p>{$_('pantry.external.no_results_in', { values: { source: _srcLabel } })}</p>
+            {#if failedSources[searchSource]}
+              <!-- nutritrace#355: no answer is not "no results". -->
+              <span class="material-symbols-rounded empty-icon">cloud_off</span>
+              <p>{failedSources[searchSource] === 'key' ? $_('pantry.external.usda_key_refused') : $_('pantry.external.search_failed', { values: { source: _srcLabel } })}</p>
+            {:else}
+              <span class="material-symbols-rounded empty-icon">search_off</span>
+              <p>{$_('pantry.external.no_results_in', { values: { source: _srcLabel } })}</p>
+            {/if}
           </div>
         {:else if _visibleResults.length === 0}
           <div class="state empty">
@@ -1485,6 +1523,9 @@
             <button class="btn secondary" style="margin-top:8px" on:click={() => searchSource === 'off' ? resetOffTiers() : resetUsdaTiers()}>{$_('pantry_page.reset_filter')}</button>
           </div>
         {:else}
+          {#if searchSource === 'off' && offCountryDropped}
+            <p class="ext-note">{$_('pantry.external.off_country_dropped')}</p>
+          {/if}
           <ul class="items">
             {#each _visibleResults as r, i (i + (r.barcode || r.name))}
               <!-- svelte-ignore a11y-click-events-have-key-events a11y-no-noninteractive-element-interactions -->
@@ -2634,4 +2675,8 @@
   }
   .input:focus { outline: 2px solid var(--accent-dim); border-color: var(--accent); }
   textarea.input { resize: vertical; min-height: 50px; }
+  /* nutritrace#355: a line above external results (a source that couldn't
+     be searched, or Open Food Facts results not filtered by the Search
+     Country). */
+  .ext-note { margin: 4px 4px 8px; font-size: 13px; color: var(--text-2); }
 </style>

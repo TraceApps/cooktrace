@@ -47,7 +47,7 @@ test('the Pantry search sends langs=, not the ignored lc=', async () => {
   const uk = await searched('uk', 'Ukraine');
   assert.equal(uk.host, 'search.openfoodfacts.org');
   assert.equal(uk.searchParams.get('langs'), 'uk,en');
-  assert.equal(uk.searchParams.get('q'), 'Огірки +countries_tags:"en:ukraine"');
+  assert.equal(uk.searchParams.get('q'), 'Огірки +countries:"en:ukraine"');
 });
 
 test('Settings offers Ukrainian and Ukraine, with labels', () => {
