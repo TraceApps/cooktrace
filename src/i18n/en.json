@@ -621,6 +621,10 @@
     "external": {
       "searching_in":  "Searching in {source}…",
       "no_results_in": "No results in {source}",
+      "search_failed": "Couldn't search {source}. Check the connection and try again.",
+      "not_searched": "Couldn't search {sources}, so there may be matches there.",
+      "usda_key_refused": "USDA refused the API key saved in Settings > Food Sources.",
+      "off_country_dropped": "Open Food Facts couldn't filter by your Search Country, so these results are from every country.",
       "sources": {
         "local": "Pantry",
         "off":   "OFF",

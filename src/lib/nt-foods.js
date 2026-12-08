@@ -10,8 +10,9 @@
  *
  * Requires the user's NT federation connection to already be enabled
  * and configured (Settings -> Food Sources); the endpoint 503s
- * otherwise, which this treats the same as "no results" so a caller
- * doesn't need a separate enabled/disabled branch.
+ * otherwise. Any answer that isn't one throws, so the Pantry says this
+ * source couldn't be searched rather than showing no results
+ * (TraceApps/nutritrace#355).
  */
 import { apiUrl } from './platform.js';
 
@@ -29,11 +30,12 @@ export async function searchByName(query) {
     const res = await fetch(apiUrl(`/api/nt/foods?q=${encodeURIComponent(q)}`), {
       credentials: 'include',
     });
-    if (!res.ok) return [];
+    // No answer is a failed search, said in the Pantry (nutritrace#355).
+    if (!res.ok) throw Object.assign(new Error(`NutriTrace answered ${res.status}`), { status: res.status });
     const data = await res.json();
     return Array.isArray(data) ? data : [];
   } catch (e) {
     console.warn('[nt-foods] search failed:', e);
-    return [];
+    throw e;
   }
 }

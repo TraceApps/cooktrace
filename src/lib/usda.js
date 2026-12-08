@@ -203,13 +203,14 @@ export async function searchByName(query, page = 1, apiKey) {
   try {
     const url = `${USDA_BASE}/foods/search?query=${encodeURIComponent(q)}&pageSize=20&pageNumber=${page}&api_key=${encodeURIComponent(apiKey)}`;
     const res = await _extFetch(url);
-    if (!res.ok) return [];
+    // No answer is a failed search, said in the Pantry (nutritrace#355).
+    if (!res.ok) throw Object.assign(new Error(`USDA answered ${res.status}`), { status: res.status });
     const data = await res.json();
     const items = (data.foods || []).map(f => mapUsdaFood(f)).filter(f => f.name);
     return _rankUSDAResults(items);
   } catch (e) {
     console.warn('[usda] search failed:', e);
-    return [];
+    throw e;
   }
 }
 
