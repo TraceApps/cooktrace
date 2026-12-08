@@ -9,6 +9,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
+- **Single sign-on works with providers that sign with ES256 or EdDSA** (from [notetrace#47](https://github.com/TraceApps/notetrace/issues/47), thanks @bonsairobo). Signing in through a provider such as Kanidm, which signs its ID tokens with ES256, failed on the way back to CookTrace, because CookTrace only accepted RS256. It still uses RS256 when the provider offers it; a provider that doesn't list RS256 now gets its own algorithm, the first it lists (one signed with a key pair before one signed with the client secret). Providers already set up and backups need no change. `OIDC_ID_TOKEN_SIGNED_RESPONSE_ALG` (or `OIDC_PROVIDER_N_ID_TOKEN_SIGNED_RESPONSE_ALG`) picks one for a provider that lists several; a name the server doesn't know is ignored with a warning in the log. [Single sign-on](https://traceapps.github.io/docs/auth/oidc/#signing-algorithm)
 - **The watch asks for its update permission itself.** The first watch update needs Install unknown apps, and Android's own screen for it sent a Pixel Watch to the top of Settings, where nothing showed where it is. CookTrace now shows Allow Updates: tap it and you land on CookTrace's own page, where Install unknown apps then OK is all it takes, and the update installs as you come back. [Updates](https://traceapps.github.io/docs/cooktrace/wear/#updates)
 
 ---

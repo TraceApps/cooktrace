@@ -137,7 +137,9 @@ Optional integrations:
 
 - `SMTP_*` — outgoing email for password resets and household invites.
 - `OIDC_*` — Single Sign-On via any standard OIDC provider (Authentik,
-  Keycloak, Auth0). Multi-provider supported.
+  Keycloak, Auth0). Multi-provider supported. Providers that sign ID tokens
+  with ES256 or EdDSA (Kanidm) work as is; `OIDC_ID_TOKEN_SIGNED_RESPONSE_ALG`
+  picks the algorithm by hand. See [Single sign-on](https://traceapps.github.io/docs/auth/oidc/#signing-algorithm).
 - `AI_*` — Trace assistant config (Phase 5+).
 
 - `PUBLIC_API_ENABLED` / `PUBLIC_API_WRITE_ENABLED`: general-purpose REST routes for your own scripts and automations. See `docs/public-api.md`.
