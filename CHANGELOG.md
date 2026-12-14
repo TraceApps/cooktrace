@@ -7,6 +7,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+
+- **The Diary opens on the view you last picked** ([#120](https://github.com/TraceApps/cooktrace/issues/120)). It always opened on List, so anyone who plans in Month had to switch every time. The List, Week, Month or Photos view you pick is remembered and travels with your account, like the Pantry's grid or list. A week opened from a recipe's Planned For line, or a month opened from the heatmap, doesn't change it.
+
 ### Fixed
 
 - **The Pantry's Open Food Facts search works with a Search Country set** ([nutritrace#355](https://github.com/TraceApps/nutritrace/issues/355), thanks @apedroheringer). Open Food Facts renamed the country field its search uses and refused every search that named the old one, so with any country chosen in Settings the Pantry found nothing on Open Food Facts. It uses the new name, and if Open Food Facts refuses the country filter again, the Pantry searches without it and says the results are from every country. A search Open Food Facts, USDA or NutriTrace didn't answer now says so, instead of looking like no results, and a USDA key it refuses is named as the reason. A search with a quote, colon or bracket in it (`12" pizza`) no longer fails on Open Food Facts.

@@ -6,7 +6,7 @@
   import { push, replace, querystring } from 'svelte-spa-router';
   import { fade, slide } from 'svelte/transition';
   import { _, locale } from 'svelte-i18n';
-  import { pageBanners, bannerStyle, household } from '../stores/settings.js';
+  import { pageBanners, bannerStyle, household, diaryView } from '../stores/settings.js';
   import { cleanHousehold } from '../lib/allergens.js';
   import { NtApi } from '../lib/api.js';
   import { showError, showSuccess } from '../stores/toast.js';
@@ -31,7 +31,10 @@
   let entries = [];
   let loading = true;
   let loadError = null;
-  let view = 'list';                    // 'list' | 'week' | 'month' | 'photos'
+  const VIEWS = ['list', 'week', 'month', 'photos'];
+  // Opens on the view last picked with the switch (#120).
+  let view = VIEWS.includes($diaryView) ? $diaryView : 'list';
+  function pickView(v) { view = v; diaryView.set(v); }
   // The week as the person's locale has it (Sunday or Monday first).
   const firstDay = firstDayOfWeek();
   let weekAnchor = weekStartOf(new Date(), firstDay);
@@ -686,10 +689,10 @@
         bind:this={segContainer}
         style="--seg-x:{segX}px; --seg-w:{segW}px">
         <span class="seg-pill" aria-hidden="true"></span>
-        <button class="seg" class:active={view === 'list'}   on:click={() => view = 'list'}   aria-pressed={view === 'list'}   bind:this={segBtns[0]}>{$_('cookdiary_page.view_list')}</button>
-        <button class="seg" class:active={view === 'week'}   on:click={() => view = 'week'}   aria-pressed={view === 'week'}   bind:this={segBtns[1]}>{$_('cookdiary_page.view_week')}</button>
-        <button class="seg" class:active={view === 'month'}  on:click={() => view = 'month'}  aria-pressed={view === 'month'}  bind:this={segBtns[2]}>{$_('cookdiary_page.view_month')}</button>
-        <button class="seg" class:active={view === 'photos'} on:click={() => view = 'photos'} aria-pressed={view === 'photos'} bind:this={segBtns[3]}>{$_('cookdiary_page.view_photos')}</button>
+        <button class="seg" class:active={view === 'list'}   on:click={() => pickView('list')}   aria-pressed={view === 'list'}   bind:this={segBtns[0]}>{$_('cookdiary_page.view_list')}</button>
+        <button class="seg" class:active={view === 'week'}   on:click={() => pickView('week')}   aria-pressed={view === 'week'}   bind:this={segBtns[1]}>{$_('cookdiary_page.view_week')}</button>
+        <button class="seg" class:active={view === 'month'}  on:click={() => pickView('month')}  aria-pressed={view === 'month'}  bind:this={segBtns[2]}>{$_('cookdiary_page.view_month')}</button>
+        <button class="seg" class:active={view === 'photos'} on:click={() => pickView('photos')} aria-pressed={view === 'photos'} bind:this={segBtns[3]}>{$_('cookdiary_page.view_photos')}</button>
       </div>
       {#if view === 'month'}
         <div class="month-nav">
