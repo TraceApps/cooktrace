@@ -7,6 +7,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- **The Diary list shows the next planned cook first** ([#119](https://github.com/TraceApps/cooktrace/issues/119)). Planned cooks sat above past ones but farthest-out first, so with a few weeks planned, tonight's cook was at the bottom of them. They now run soonest first, from today on; past cooks stay below, most recent first.
+
 ### Fixed
 
 - **The Pantry's Open Food Facts search works with a Search Country set** ([nutritrace#355](https://github.com/TraceApps/nutritrace/issues/355), thanks @apedroheringer). Open Food Facts renamed the country field its search uses and refused every search that named the old one, so with any country chosen in Settings the Pantry found nothing on Open Food Facts. It uses the new name, and if Open Food Facts refuses the country filter again, the Pantry searches without it and says the results are from every country. A search Open Food Facts, USDA or NutriTrace didn't answer now says so, instead of looking like no results, and a USDA key it refuses is named as the reason. A search with a quote, colon or bracket in it (`12" pizza`) no longer fails on Open Food Facts.
