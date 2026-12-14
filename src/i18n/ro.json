@@ -1,1 +1,14 @@
-{}
+{
+  "nav": {
+    "recipes": "Rețete",
+    "pantry": "Cămară",
+    "diary": "Jurnal",
+    "shopping": "Cumpărături",
+    "manage": "Admin",
+    "settings": "Setări"
+  },
+  "sync": {
+    "synced": "Sincronizat",
+    "syncing": "Sincronizează…"
+  }
+}
