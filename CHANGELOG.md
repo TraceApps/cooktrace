@@ -10,6 +10,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Added
 
 - **A local Open Food Facts mirror for the Pantry**, as NutriTrace has. With `OFF_LOCAL_DB` set, barcode scans and Pantry searches come from a copy of Open Food Facts on your own server: for a strict-egress or air-gapped network (`OFF_LOCAL_ONLY=1`), or to keep working when Open Food Facts is down. It keeps to the Search Country, and for the United States and Canada the country's own barcodes come first among equally good matches ([nutritrace#363](https://github.com/TraceApps/nutritrace/issues/363), thanks @kurbans). `OFF_LOCAL_COUNTRIES` keeps only some countries' products, for a file about a tenth of the size. Allergens, traces and the origin flag come from the mirror too, and **Refresh from OFF** still asks Open Food Facts itself. Settings > Food Sources > Open Food Facts shows its status, **Refresh Now** and **Auto-Refresh**. The server image is now based on Debian instead of Alpine, because DuckDB, which runs the mirror, has no Alpine build. See [the local mirror](https://traceapps.github.io/docs/cooktrace/off-mirror/).
+- **The Diary opens on the view you last picked** ([#120](https://github.com/TraceApps/cooktrace/issues/120), by @tmzhuang). It always opened on List, so anyone who plans in Month had to switch every time. The List, Week, Month or Photos view you pick is remembered and travels with your account, like the Pantry's grid or list. A week opened from a recipe's Planned For line, or a month opened from the heatmap, doesn't change it.
 
 ### Changed
 

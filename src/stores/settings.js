@@ -52,6 +52,8 @@ export const USER_PREFS = new Set([
   'urlImportEngine','urlImportFallback',
   // Pantry view mode — 'grid' (default photo cards) | 'list' (compact rows)
   'pantryView',
+  // Diary view the Diary opens on — 'list' (default) | 'week' | 'month' | 'photos'
+  'diaryView',
   // Shopping list grouping — 'aisle' (default) | 'recipe' | 'flat'
   'shoppingGroupBy',
   // What happens to items after check — 'bottom' (default, sink to end
@@ -518,6 +520,9 @@ export const recipesSort = createSettingStore('recipesSort', 'fav-alpha');
 // row-per-item layout for users with very large catalogs who want to
 // scan more density per screen.
 export const pantryView = createSettingStore('pantryView', 'grid');
+// The Diary view last picked with its switch (#120). A view opened by a
+// link or a heatmap day doesn't change it.
+export const diaryView = createSettingStore('diaryView', 'list');
 export const shoppingGroupBy         = createSettingStore('shoppingGroupBy',         'aisle');
 export const shoppingCheckedBehavior = createSettingStore('shoppingCheckedBehavior', 'bottom');
 export const mixSharedIntoRecipes    = createSettingStore('mixSharedIntoRecipes',    false);
