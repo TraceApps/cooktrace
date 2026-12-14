@@ -258,7 +258,8 @@
   // weekAnchor alone ran it first, with the week before's dates.
   $: if (monthAnchor || view || weekFromIso || weekToIso) { load(); }
 
-  // Group list-view entries by date (descending — future first, then past).
+  // Group list-view entries by date: planned (today on) first, soonest
+  // at the top, then past cooks, most recent first (#119).
   $: groupedByDate = (() => {
     const map = new Map();
     for (const e of displayEntries) {
@@ -268,10 +269,11 @@
     const today = _isoDate(new Date());
     return [...map.entries()]
       .sort((a, b) => {
-        // Planned (future) at top, today next, past below.
+        // Planned (today on) above past.
         const aPlanned = a[0] >= today, bPlanned = b[0] >= today;
         if (aPlanned !== bPlanned) return aPlanned ? -1 : 1;
-        return a[0] < b[0] ? 1 : -1; // recent first within each block
+        if (aPlanned) return a[0] < b[0] ? -1 : 1; // soonest planned first
+        return a[0] < b[0] ? 1 : -1;               // most recent past first
       });
   })();
 

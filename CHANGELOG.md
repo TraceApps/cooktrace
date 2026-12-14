@@ -14,6 +14,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Changed
 
 - **A smaller Docker image.** The compiler, pip and download caches used to build the server's parts no longer ship in the image, so it's about 570 MB instead of about 1,050 MB on amd64. Enhanced URL import (recipe-scrapers) is still built in.
+- **The Diary list shows the next planned cook first** ([#119](https://github.com/TraceApps/cooktrace/issues/119), by @tmzhuang). Planned cooks sat above past ones but farthest-out first, so with a few weeks planned, tonight's cook was at the bottom of them. They now run soonest first, from today on; past cooks stay below, most recent first.
 
 ### Fixed
 
