@@ -242,6 +242,92 @@ test('MCP: list cookbooks and add or remove recipes', { skip, timeout: 120000 },
   } finally { await t.stop(); }
 });
 
+test('MCP: create, rename and delete cookbooks (#124)', { skip, timeout: 120000 }, async () => {
+  const t = await start();
+  try {
+    // Tiers: rename is write; create and delete are destroy.
+    const patTools = await t.patAgent('tools/list');
+    assert.ok(patTools.includes('update_cookbook'));
+    assert.ok(!patTools.includes('create_cookbook') && !patTools.includes('delete_cookbook'), 'mcp:write alone can rename, not make or delete');
+    assert.ok(!(await t.reader('tools/list')).includes('update_cookbook'), 'mcp:read alone can only list');
+
+    // Create: confirm first, a name, after the others.
+    const first = await t.json('POST', '/api/cookbooks', { name: 'Weeknights' }, t.admin);
+    assert.match((await t.agent('create_cookbook', { confirm: false, name: 'Soups' })).error, /confirm=true/);
+    assert.ok((await t.agent('create_cookbook', { confirm: true, name: '   ' })).error, 'a blank name is refused');
+    const made = await t.agent('create_cookbook', { confirm: true, name: '  Soups ', description: 'Warm ones' });
+    assert.equal(made.error, null, made.error);
+    assert.deepEqual([made.data.created.name, made.data.created.description], ['Soups', 'Warm ones']);
+    const soups = made.data.created.id;
+    const twin = await t.agent('create_cookbook', { confirm: true, name: 'Soups' });
+    assert.notEqual(twin.data.created.id, soups, 'a second one of the same name is its own cookbook');
+    let app = await t.json('GET', '/api/cookbooks', null, t.admin);
+    assert.deepEqual(app.map(c => c.id), [first.id, soups, twin.data.created.id], "in the app, after the others");
+    assert.equal(app.find(c => c.id === soups).is_smart, false);
+    // It takes recipes like any other.
+    const rid = (await t.agent('create_recipe', { confirm: true, name: 'Lentil Soup', servings: 2, ingredients: [{ name: 'lentils' }], steps: ['Simmer.'] })).data.created.id;
+    assert.deepEqual((await t.agent('add_recipe_to_cookbook', { cookbook_id: soups, recipe_ids: [rid] })).data.added, [rid]);
+
+    // Rename and describe: only what's given changes; null clears.
+    assert.match((await t.agent('update_cookbook', { cookbook_id: soups })).error, /Nothing to change/);
+    const ren = await t.agent('update_cookbook', { cookbook_id: soups, name: 'Soups & Stews' });
+    assert.equal(ren.error, null, ren.error);
+    assert.deepEqual([ren.data.was.name, ren.data.cookbook.name, ren.data.cookbook.description], ['Soups', 'Soups & Stews', 'Warm ones']);
+    await t.agent('update_cookbook', { cookbook_id: soups, description: null });
+    let row = await t.json('GET', `/api/cookbooks/${soups}`, null, t.admin);
+    assert.deepEqual([row.name, row.description, row.recipes.map(r => r.id)], ['Soups & Stews', null, [rid]], 'the recipes stay');
+    assert.ok((await t.agent('update_cookbook', { cookbook_id: soups, name: '' })).error, 'a blank name is refused');
+    // A smart cookbook can be renamed (its filter is untouched).
+    const smart = await t.json('POST', '/api/cookbooks', { name: 'Favs', is_smart: true, smart_filter: { favorites_only: true } }, t.admin);
+    assert.equal((await t.agent('update_cookbook', { cookbook_id: smart.id, name: 'Favorites' })).data.cookbook.name, 'Favorites');
+    row = await t.json('GET', `/api/cookbooks/${smart.id}`, null, t.admin);
+    assert.deepEqual([row.is_smart, row.smart_filter], [true, { favorites_only: true }]);
+
+    // Someone else's: not found until shared; shared to read, no rename or delete.
+    const patsBook = await t.json('POST', '/api/cookbooks', { name: 'Pat Book' }, t.member);
+    assert.match((await t.agent('update_cookbook', { cookbook_id: patsBook.id, name: 'Mine' })).error, /not found/);
+    assert.match((await t.agent('delete_cookbook', { cookbook_id: patsBook.id, confirm: true })).error, /not found/);
+    const me = async jwt => (await t.json('GET', '/api/auth/me', null, jwt)).user;
+    const cookId = (await me(t.admin)).id, patId = (await me(t.member)).id;
+    await t.json('POST', `/api/cookbooks/${patsBook.id}/shares`, { user_ids: [cookId] }, t.member);
+    assert.match((await t.agent('update_cookbook', { cookbook_id: patsBook.id, name: 'Mine' })).error, /shared with you to read/);
+    assert.match((await t.agent('delete_cookbook', { cookbook_id: patsBook.id, confirm: true })).error, /only its owner can delete/);
+    assert.equal((await t.json('GET', `/api/cookbooks/${patsBook.id}`, null, t.member)).name, 'Pat Book');
+
+    // A kitchen Sous Chef may rename, as in the app.
+    const kitchen = await t.json('POST', '/api/kitchens', { name: 'Home' }, t.admin);
+    await t.json('POST', `/api/kitchens/${kitchen.id}/members`, { username: 'pat', role: 'member' }, t.admin);
+    await t.json('POST', `/api/kitchens/${kitchen.id}/share-cookbook`, { cookbook_id: first.id }, t.admin);
+    assert.match((await t.patAgent('update_cookbook', { cookbook_id: first.id, name: 'Pat says' })).error, /shared with you to read/, 'a Line Cook only reads');
+    await t.json('PUT', `/api/kitchens/${kitchen.id}/members/${patId}/role`, { role: 'sous' }, t.admin);
+    const sous = await t.patAgent('update_cookbook', { cookbook_id: first.id, name: 'Quick Dinners' });
+    assert.equal(sous.error, null, sous.error);
+    assert.equal((await t.json('GET', `/api/cookbooks/${first.id}`, null, t.admin)).name, 'Quick Dinners');
+
+    // Delete: confirm first, owner only; the recipe stays.
+    assert.match((await t.agent('delete_cookbook', { cookbook_id: soups, confirm: false })).error, /confirm=true/);
+    const del = await t.agent('delete_cookbook', { cookbook_id: soups, confirm: true });
+    assert.equal(del.error, null, del.error);
+    assert.deepEqual(del.data.deleted, { id: soups, name: 'Soups & Stews' });
+    app = await t.json('GET', '/api/cookbooks', null, t.admin);
+    assert.ok(!app.some(c => c.id === soups));
+    assert.equal((await t.json('GET', `/api/recipes/${rid}`, null, t.admin)).name, 'Lentil Soup');
+    assert.deepEqual((await t.agent('get_recipe', { recipe_id: rid })).data.cookbooks, []);
+    assert.match((await t.agent('delete_cookbook', { cookbook_id: soups, confirm: true })).error, /not found/, 'gone');
+
+    // The app's own routes still answer as before.
+    const viaApp = await fetch(t.srv.base + '/api/cookbooks', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t.admin}` }, body: JSON.stringify({ name: 'App Book' }) });
+    assert.equal(viaApp.status, 201);
+    const appBook = await viaApp.json();
+    assert.equal((await t.json('PUT', `/api/cookbooks/${appBook.id}`, { name: 'App Book 2' }, t.admin)).name, 'App Book 2');
+    assert.deepEqual(await t.json('DELETE', `/api/cookbooks/${appBook.id}`, null, t.admin), { ok: true });
+    const blank = await fetch(t.srv.base + '/api/cookbooks', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t.admin}` }, body: JSON.stringify({ name: '' }) });
+    assert.equal(blank.status, 400);
+    const patDel = await fetch(t.srv.base + `/api/cookbooks/${first.id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${t.member}` } });
+    assert.equal(patDel.status, 403, 'a Sous Chef still cannot delete through the app');
+  } finally { await t.stop(); }
+});
+
 test('MCP: update_pantry_item renames and tidies only your own items (#114)', { skip, timeout: 90000 }, async () => {
   const t = await start();
   try {

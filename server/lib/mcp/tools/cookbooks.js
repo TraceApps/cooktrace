@@ -2,10 +2,14 @@
  * MCP tools for recipe categories and cookbooks (#101):
  * list_recipe_categories and list_cookbooks (read tier),
  * add_recipe_to_cookbook and remove_recipe_from_cookbook (write tier).
+ * update_cookbook (write tier) renames a cookbook or changes its
+ * description; create_cookbook and delete_cookbook are destroy tier with
+ * confirm=true, as create_recipe and delete_recipe are (#124).
  *
- * Adding and removing go through the same code as the app's cookbook
- * routes (routes/cookbooks.js), so who may change a cookbook is the
- * app's rule: its owner, or a Sous Chef of a kitchen it's shared with.
+ * Every change goes through the same code as the app's cookbook routes
+ * (routes/cookbooks.js), so who may change a cookbook is the app's rule:
+ * its owner, or a Sous Chef of a kitchen it's shared with. Only the
+ * owner may delete it.
  * A smart cookbook fills itself from its filter, so it's refused here,
  * as the app offers no way to add to one either.
  */
@@ -14,6 +18,7 @@ import db from '../../../db.js';
 import { toolResult, toolError, safeJson } from '../_util.js';
 import {
   addRecipesToCookbook, removeRecipeFromCookbook, canEditCookbook, cookbookRecipeCount,
+  createCookbook, updateCookbook, deleteCookbook,
 } from '../../../routes/cookbooks.js';
 
 // A cookbook this account can see: its own, or one shared with it.
@@ -177,6 +182,103 @@ export function registerRemoveRecipeFromCookbook(server, { userId }) {
         removed: ids.filter(id => before.has(id)),
         not_in: ids.filter(id => !before.has(id)),
       });
+    }
+  );
+}
+
+const _name = z.string().trim().min(1).max(200);
+const _description = z.string().max(2000);
+
+export function registerCreateCookbook(server, { userId }) {
+  server.registerTool(
+    'create_cookbook',
+    {
+      title: 'Create Cookbook',
+      description:
+        'Make a new, empty cookbook, after your others. Requires confirm=true. Put recipes in it ' +
+        'with add_recipe_to_cookbook. A smart cookbook (one that fills itself from a filter) is ' +
+        'made in the app.',
+      inputSchema: {
+        confirm:     z.boolean(),
+        name:        _name,
+        description: _description.optional(),
+      },
+    },
+    async ({ confirm, name, description }) => {
+      if (confirm !== true) {
+        return toolError(
+          'create_cookbook requires confirm=true. This safeguards against accidental ' +
+          "cookbook clutter. Set the confirm argument to true and re-invoke if you're sure."
+        );
+      }
+      const r = createCookbook(userId, { name, description });
+      if (r.status !== 201) return toolError(r.body?.error || `Couldn't make the cookbook (${r.status}).`);
+      return toolResult({ ok: true, created: { id: r.body.id, name: r.body.name, description: r.body.description || null } });
+    }
+  );
+}
+
+export function registerUpdateCookbook(server, { userId }) {
+  server.registerTool(
+    'update_cookbook',
+    {
+      title: 'Rename Cookbook',
+      description:
+        'Rename a cookbook or change its description. Give only what changes; description null ' +
+        'clears it. Use list_cookbooks for the cookbook_id. Works on your own cookbooks and on ' +
+        'one a kitchen shares with you as Sous Chef.',
+      inputSchema: {
+        cookbook_id: z.number().int().positive(),
+        name:        _name.optional(),
+        description: _description.nullable().optional(),
+      },
+    },
+    async ({ cookbook_id, name, description }) => {
+      if (name === undefined && description === undefined) return toolError('Nothing to change: give a name or a description.');
+      const cb = _visibleCookbook(cookbook_id, userId);
+      if (!cb) return toolError(`cookbook_id ${cookbook_id} not found in your cookbooks or the ones shared with you.`);
+      if (!canEditCookbook(cb, userId)) return toolError(`"${cb.name}" is shared with you to read; only its owner or a Sous Chef can change it.`);
+      const r = updateCookbook(cb.id, userId, {
+        ...(name !== undefined ? { name } : {}),
+        ...(description !== undefined ? { description } : {}),
+      });
+      if (r.status !== 200) return toolError(r.body?.error || `Couldn't change the cookbook (${r.status}).`);
+      return toolResult({
+        ok: true,
+        cookbook: { id: r.body.id, name: r.body.name, description: r.body.description || null },
+        was: { name: cb.name, description: cb.description || null },
+      });
+    }
+  );
+}
+
+export function registerDeleteCookbook(server, { userId }) {
+  server.registerTool(
+    'delete_cookbook',
+    {
+      title: 'Delete Cookbook',
+      description:
+        'Delete one of your own cookbooks, as the app\'s Delete does. Requires confirm=true. The ' +
+        'recipes in it stay in your library and in any other cookbook. A cookbook shared with ' +
+        'you is its owner\'s to delete.',
+      inputSchema: {
+        cookbook_id: z.number().int().positive(),
+        confirm:     z.boolean(),
+      },
+    },
+    async ({ cookbook_id, confirm }) => {
+      if (confirm !== true) {
+        return toolError(
+          'delete_cookbook requires confirm=true. This safeguards against accidental ' +
+          "destructive tool calls. Set the confirm argument to true and re-invoke if you're sure."
+        );
+      }
+      const cb = _visibleCookbook(cookbook_id, userId);
+      if (!cb) return toolError(`cookbook_id ${cookbook_id} not found in your cookbooks or the ones shared with you.`);
+      if (cb.user_id !== userId) return toolError(`"${cb.name}" is shared with you; only its owner can delete it.`);
+      const r = deleteCookbook(cb.id, userId);
+      if (r.status !== 200) return toolError(r.body?.error || `Couldn't delete the cookbook (${r.status}).`);
+      return toolResult({ ok: true, deleted: { id: cb.id, name: cb.name } });
     }
   );
 }

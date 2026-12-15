@@ -133,6 +133,7 @@ test('All write tools are registered in registerWriteTools', () => {
     'registerUpdatePlan',
     'registerAddRecipeToCookbook',
     'registerRemoveRecipeFromCookbook',
+    'registerUpdateCookbook',
     'registerAddRecipeToShoppingList',
     'registerAddPlanToShoppingList',
   ];
@@ -151,6 +152,8 @@ test('All destructive tools are registered in registerDestroyTools', () => {
     'registerSetRecipeImage',
     'registerImportRecipeFromUrl',
     'registerDeleteRecipe',
+    'registerCreateCookbook',
+    'registerDeleteCookbook',
   ];
   for (const fn of expected) {
     assert.match(mcpTools, new RegExp(`\\b${fn}\\s*\\(`), `expected ${fn}() call in tools/index.js`);
@@ -165,6 +168,7 @@ test('Every destructive tool requires confirm=true', () => {
     'remove-shopping-item.js',
     'recipe-edit.js', // import_recipe_from_url
     'delete-recipe.js',
+    'cookbooks.js', // create_cookbook, delete_cookbook
   ];
   for (const f of destroyFiles) {
     const src = readFileSync(new URL(`../server/lib/mcp/tools/${f}`, import.meta.url), 'utf8');

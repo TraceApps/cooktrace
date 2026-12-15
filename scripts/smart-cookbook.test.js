@@ -71,9 +71,14 @@ test('the server counts what opening the cookbook shows', () => {
   assert.match(body, /if \(cb\.is_smart\)/);
   assert.match(body, /matchesSmartFilter/);
   assert.match(body, /JOIN recipes r ON r\.id = l\.recipe_id[\s\S]*r\.deleted_at IS NULL/);
-  for (const route of ["router.get('/',", "router.get('/shared-with-me',", "router.post('/',", "router.put('/:id',"]) {
+  for (const route of ["router.get('/',", "router.get('/shared-with-me',"]) {
     const r = serverJs.slice(serverJs.indexOf(route));
     assert.match(r.slice(0, r.indexOf('\n}));')), /cookbookRecipeCount\(/, `${route} counts with cookbookRecipeCount`);
+  }
+  // Create and update live in functions MCP shares (#124).
+  for (const fn of ['export function createCookbook', 'export function updateCookbook']) {
+    const f = serverJs.slice(serverJs.indexOf(fn));
+    assert.match(f.slice(0, f.indexOf('\n}')), /cookbookRecipeCount\(/, `${fn} counts with cookbookRecipeCount`);
   }
   const open = serverJs.slice(serverJs.indexOf("router.get('/:id',"));
   assert.match(open.slice(0, open.indexOf('\n}));')), /_evalSmartFilter\(cb\.user_id, parseSmartFilter\(cb\.smart_filter_json\) \|\| \{\}\)/);
