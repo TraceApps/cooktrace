@@ -121,24 +121,32 @@ test('a Sous Chef can edit a cookbook shared into the kitchen, but not delete or
   assert.match(cookbooksJs, /function _canEditViaKitchen/);
   const fn = cookbooksJs.slice(cookbooksJs.indexOf('function _canEditViaKitchen'));
   assert.match(fn.slice(0, fn.indexOf('\n}')), /FROM cookbook_shares s[\s\S]*m\.role = 'sous'/);
-  for (const route of ["router.put('/:id',", "router.put('/:id/recipes/order',"]) {
-    const block = cookbooksJs.slice(cookbooksJs.indexOf(route));
-    assert.match(block.slice(0, 700), /!isOwner && !_canEditViaKitchen\(id, u\)/, `${route} admits a Sous Chef`);
-  }
+  const order = cookbooksJs.slice(cookbooksJs.indexOf("router.put('/:id/recipes/order',"));
+  assert.match(order.slice(0, 700), /!isOwner && !_canEditViaKitchen\(id, u\)/, 'reordering admits a Sous Chef');
   // Adding and taking out recipes live in functions MCP shares (#101),
   // which ask canEditCookbook: the owner, or a Sous Chef.
   const can = cookbooksJs.slice(cookbooksJs.indexOf('export function canEditCookbook'));
   assert.match(can.slice(0, can.indexOf('\n}')), /return isOwner \|\| _canEditViaKitchen\(cb\.id, u\)/);
-  for (const [route, fn] of [["router.post('/:id/recipes',", 'export function addRecipesToCookbook'], ["router.delete('/:id/recipes/:recipeId',", 'export function removeRecipeFromCookbook']]) {
+  // So does editing the cookbook itself, shared with MCP's update_cookbook (#124).
+  for (const [route, fn, row] of [
+    ["router.put('/:id',", 'export function updateCookbook', 'existing'],
+    ["router.post('/:id/recipes',", 'export function addRecipesToCookbook', 'cb'],
+    ["router.delete('/:id/recipes/:recipeId',", 'export function removeRecipeFromCookbook', 'cb'],
+  ]) {
     const block = cookbooksJs.slice(cookbooksJs.indexOf(route));
     assert.match(block.slice(0, 300), new RegExp(fn.replace('export function ', '') + '\\('), `${route} goes through ${fn}`);
     const body = cookbooksJs.slice(cookbooksJs.indexOf(fn));
-    assert.match(body.slice(0, body.indexOf('\n}')), /if \(!canEditCookbook\(cb, u\)\) return \{ status: 403/, `${fn} admits a Sous Chef, no one else`);
+    assert.match(body.slice(0, body.indexOf('\n}')), new RegExp(`if \\(!canEditCookbook\\(${row}, u\\)\\) return \\{ status: 403`), `${fn} admits a Sous Chef, no one else`);
   }
-  for (const route of ["router.delete('/:id',", "router.post('/:id/shares',"]) {
-    const block = cookbooksJs.slice(cookbooksJs.indexOf(route));
-    assert.doesNotMatch(block.slice(0, 700), /_canEditViaKitchen/, `${route} stays owner only`);
-  }
+  // Deleting goes through deleteCookbook (shared with MCP's delete_cookbook), owner only.
+  const del = cookbooksJs.slice(cookbooksJs.indexOf("router.delete('/:id',"));
+  assert.match(del.slice(0, 300), /deleteCookbook\(/, 'DELETE /:id goes through deleteCookbook');
+  const delFn = cookbooksJs.slice(cookbooksJs.indexOf('export function deleteCookbook'));
+  const delBody = delFn.slice(0, delFn.indexOf('\n}'));
+  assert.match(delBody, /if \(!isOwner\) return \{ status: 403/);
+  assert.doesNotMatch(delBody, /_canEditViaKitchen|canEditCookbook/, 'deleting stays owner only');
+  const share = cookbooksJs.slice(cookbooksJs.indexOf("router.post('/:id/shares',"));
+  assert.doesNotMatch(share.slice(0, 700), /_canEditViaKitchen/, 'sharing stays owner only');
   assert.match(cookbooksJs, /can_edit: isOwner \|\| _canEditViaKitchen\(id, u\)/);
   assert.match(cbView, /cookbook\.can_edit === true/);
 });

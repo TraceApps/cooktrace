@@ -34,7 +34,10 @@ import { registerRemoveShoppingItem } from './remove-shopping-item.js';
 import { registerPlanCook, registerUpdatePlan } from './plan-cook.js';
 import { registerDeleteRecipe } from './delete-recipe.js';
 import { registerUpdateRecipe, registerSetRecipeImage, registerImportRecipeFromUrl } from './recipe-edit.js';
-import { registerListRecipeCategories, registerListCookbooks, registerAddRecipeToCookbook, registerRemoveRecipeFromCookbook } from './cookbooks.js';
+import {
+  registerListRecipeCategories, registerListCookbooks, registerAddRecipeToCookbook, registerRemoveRecipeFromCookbook,
+  registerCreateCookbook, registerUpdateCookbook, registerDeleteCookbook,
+} from './cookbooks.js';
 
 export function registerReadTools(server, ctx) {
   registerSearchRecipes(server, ctx);
@@ -61,6 +64,7 @@ export function registerWriteTools(server, ctx) {
   registerUpdatePlan(server, ctx);
   registerAddRecipeToCookbook(server, ctx);
   registerRemoveRecipeFromCookbook(server, ctx);
+  registerUpdateCookbook(server, ctx);
 }
 
 export function registerDestroyTools(server, ctx) {
@@ -70,4 +74,6 @@ export function registerDestroyTools(server, ctx) {
   registerRemoveShoppingItem(server, ctx);
   registerImportRecipeFromUrl(server, ctx);
   registerDeleteRecipe(server, ctx);
+  registerCreateCookbook(server, ctx);
+  registerDeleteCookbook(server, ctx);
 }

@@ -7,6 +7,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+
+- **MCP agents make, rename and delete cookbooks** ([#124](https://github.com/TraceApps/cooktrace/issues/124)). Agents could fill a cookbook but not make one, so "put my soups in a new Soups cookbook" stopped at the first step. New tools: `update_cookbook` (write tier) renames a cookbook or changes its description, and `create_cookbook` and `delete_cookbook` (destroy tier, `confirm: true`) make a regular cookbook and delete one. They follow the app's rules: a Sous Chef can rename a cookbook a kitchen shares with them, only its owner can delete it, and the recipes in a deleted cookbook stay.
+
 ### Fixed
 
 - **The Pantry's Open Food Facts search works with a Search Country set** ([nutritrace#355](https://github.com/TraceApps/nutritrace/issues/355), thanks @apedroheringer). Open Food Facts renamed the country field its search uses and refused every search that named the old one, so with any country chosen in Settings the Pantry found nothing on Open Food Facts. It uses the new name, and if Open Food Facts refuses the country filter again, the Pantry searches without it and says the results are from every country. A search Open Food Facts, USDA or NutriTrace didn't answer now says so, instead of looking like no results, and a USDA key it refuses is named as the reason. A search with a quote, colon or bracket in it (`12" pizza`) no longer fails on Open Food Facts.

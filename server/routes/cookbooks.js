@@ -330,18 +330,23 @@ router.get('/:id', wrap((req, res) => {
 
 // ── POST / — create ─────────────────────────────────────────────────────
 router.post('/', wrap((req, res) => {
-  const u = uid(req);
-  const name = (req.body?.name || '').toString().trim();
-  if (!name) return res.status(400).json({ error: 'name required' });
-  const description = req.body?.description ? String(req.body.description).trim() || null : null;
+  const r = createCookbook(uid(req), req.body);
+  res.status(r.status).json(r.body);
+}));
+
+/** Make a cookbook. Shared with MCP's create_cookbook. Returns { status, body }. */
+export function createCookbook(u, body) {
+  const name = (body?.name || '').toString().trim();
+  if (!name) return { status: 400, body: { error: 'name required' } };
+  const description = body?.description ? String(body.description).trim() || null : null;
   // A cover taken with no connection arrives embedded; it becomes a file here.
-  const cover_image_url = req.body?.cover_image_url ? localizeDataUrl(String(req.body.cover_image_url).trim()) || null : null;
-  const is_smart = req.body?.is_smart ? 1 : 0;
+  const cover_image_url = body?.cover_image_url ? localizeDataUrl(String(body.cover_image_url).trim()) || null : null;
+  const is_smart = body?.is_smart ? 1 : 0;
   // Validate + minify the smart filter. Drop unknown keys so the JSON
   // we store stays clean across schema iterations.
   let smart_filter_json = null;
-  if (is_smart && req.body?.smart_filter && typeof req.body.smart_filter === 'object') {
-    smart_filter_json = JSON.stringify(cleanSmartFilter(req.body.smart_filter));
+  if (is_smart && body?.smart_filter && typeof body.smart_filter === 'object') {
+    smart_filter_json = JSON.stringify(cleanSmartFilter(body.smart_filter));
   }
   let slug = _slugify(name);
   let n = 2;
@@ -358,30 +363,37 @@ router.post('/', wrap((req, res) => {
      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
   ).run(u, name, slug, description, cover_image_url, is_smart, smart_filter_json, maxOrder + 1);
   const row = db.prepare(`SELECT * FROM cookbooks WHERE id = ?`).get(result.lastInsertRowid);
-  res.status(201).json(_hydrate(row, cookbookRecipeCount(row)));
-}));
+  return { status: 201, body: _hydrate(row, cookbookRecipeCount(row)) };
+}
 
 // ── PUT /:id — update ───────────────────────────────────────────────────
 router.put('/:id', wrap((req, res) => {
-  const u = uid(req);
-  const id = parseInt(req.params.id, 10);
-  if (!Number.isFinite(id)) return res.status(400).json({ error: 'Invalid id' });
-  const existing = db.prepare(`SELECT * FROM cookbooks WHERE id = ? AND deleted_at IS NULL`).get(id);
-  if (!existing) return res.status(404).json({ error: 'Not found' });
-  const isOwner = (u == null && existing.user_id == null) || existing.user_id === u;
-  if (!isOwner && !_canEditViaKitchen(id, u)) return res.status(403).json({ error: 'Forbidden' });
+  const r = updateCookbook(parseInt(req.params.id, 10), uid(req), req.body);
+  res.status(r.status).json(r.body);
+}));
 
-  const name        = req.body?.name != null ? (String(req.body.name).trim() || existing.name) : existing.name;
-  const description = req.body?.description !== undefined
-    ? (req.body.description ? String(req.body.description).trim() : null)
+/**
+ * Change a cookbook: its owner, or a Sous Chef of a kitchen it's shared
+ * with. Fields left out of `body` keep their value. Shared with MCP's
+ * update_cookbook. Returns { status, body }.
+ */
+export function updateCookbook(id, u, body) {
+  if (!Number.isFinite(id)) return { status: 400, body: { error: 'Invalid id' } };
+  const existing = db.prepare(`SELECT * FROM cookbooks WHERE id = ? AND deleted_at IS NULL`).get(id);
+  if (!existing) return { status: 404, body: { error: 'Not found' } };
+  if (!canEditCookbook(existing, u)) return { status: 403, body: { error: 'Forbidden' } };
+
+  const name        = body?.name != null ? (String(body.name).trim() || existing.name) : existing.name;
+  const description = body?.description !== undefined
+    ? (body.description ? String(body.description).trim() : null)
     : existing.description;
   // Same as create: a cover picked with no connection arrives as a data URL,
   // and is written out as a file rather than stored whole in the row.
-  const cover_image_url = req.body?.cover_image_url !== undefined
-    ? (req.body.cover_image_url ? localizeDataUrl(String(req.body.cover_image_url).trim()) || null : null)
+  const cover_image_url = body?.cover_image_url !== undefined
+    ? (body.cover_image_url ? localizeDataUrl(String(body.cover_image_url).trim()) || null : null)
     : existing.cover_image_url;
-  const sort_order  = req.body?.sort_order != null && Number.isFinite(parseInt(req.body.sort_order, 10))
-    ? parseInt(req.body.sort_order, 10) : existing.sort_order;
+  const sort_order  = body?.sort_order != null && Number.isFinite(parseInt(body.sort_order, 10))
+    ? parseInt(body.sort_order, 10) : existing.sort_order;
 
   // smart_filter passes through if explicitly provided; otherwise keep
   // existing. Toggling is_smart off blanks the filter so the cookbook
@@ -389,26 +401,33 @@ router.put('/:id', wrap((req, res) => {
   // resume control of contents).
   let nextIsSmart = existing.is_smart;
   let nextFilterJson = existing.smart_filter_json;
-  if (req.body?.is_smart !== undefined) nextIsSmart = req.body.is_smart ? 1 : 0;
-  if (nextIsSmart && req.body?.smart_filter && typeof req.body.smart_filter === 'object') {
-    nextFilterJson = JSON.stringify(cleanSmartFilter(req.body.smart_filter));
+  if (body?.is_smart !== undefined) nextIsSmart = body.is_smart ? 1 : 0;
+  if (nextIsSmart && body?.smart_filter && typeof body.smart_filter === 'object') {
+    nextFilterJson = JSON.stringify(cleanSmartFilter(body.smart_filter));
   }
   if (!nextIsSmart) nextFilterJson = null;
 
-  saveRow('cookbooks', id, existing, { name, description, cover_image_url, sort_order, is_smart: nextIsSmart, smart_filter_json: nextFilterJson }, req.body?._sync);
+  saveRow('cookbooks', id, existing, { name, description, cover_image_url, sort_order, is_smart: nextIsSmart, smart_filter_json: nextFilterJson }, body?._sync);
   const row = db.prepare(`SELECT * FROM cookbooks WHERE id = ?`).get(id);
-  res.json(_hydrate(row, cookbookRecipeCount(row)));
-}));
+  return { status: 200, body: _hydrate(row, cookbookRecipeCount(row)) };
+}
 
 // ── DELETE /:id — soft delete ───────────────────────────────────────────
 router.delete('/:id', wrap((req, res) => {
-  const u = uid(req);
-  const id = parseInt(req.params.id, 10);
-  if (!Number.isFinite(id)) return res.status(400).json({ error: 'Invalid id' });
+  const r = deleteCookbook(parseInt(req.params.id, 10), uid(req));
+  res.status(r.status).json(r.body);
+}));
+
+/**
+ * Delete a cookbook (its owner only); the recipes in it stay. Shared with
+ * MCP's delete_cookbook. Returns { status, body }.
+ */
+export function deleteCookbook(id, u) {
+  if (!Number.isFinite(id)) return { status: 400, body: { error: 'Invalid id' } };
   const existing = db.prepare(`SELECT * FROM cookbooks WHERE id = ? AND deleted_at IS NULL`).get(id);
-  if (!existing) return res.status(404).json({ error: 'Not found' });
+  if (!existing) return { status: 404, body: { error: 'Not found' } };
   const isOwner = (u == null && existing.user_id == null) || existing.user_id === u;
-  if (!isOwner) return res.status(403).json({ error: 'Forbidden' });
+  if (!isOwner) return { status: 403, body: { error: 'Forbidden' } };
 
   db.prepare(
     `UPDATE cookbooks SET deleted_at = datetime('now'), updated_at = datetime('now') WHERE id = ?`
@@ -418,8 +437,8 @@ router.delete('/:id', wrap((req, res) => {
   // CASCADE; the soft-delete on the parent doesn't trigger that, so
   // do it explicitly.)
   db.prepare(`DELETE FROM recipe_cookbook_links WHERE cookbook_id = ?`).run(id);
-  res.json({ ok: true });
-}));
+  return { status: 200, body: { ok: true } };
+}
 
 // ── POST /:id/recipes — add recipes ─────────────────────────────────────
 // body: { recipe_ids: [1,2,3] }
