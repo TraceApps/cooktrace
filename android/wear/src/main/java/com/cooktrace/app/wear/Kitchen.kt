@@ -254,6 +254,9 @@ object Kitchen {
         private val min = any("minute")
         private val sec = any("second")
         private val one = any("one")
+        // The word some languages put between a number and its unit: Romanian
+        // "20 de minute", from twenty up.
+        private val of = "(?:${any("unit_of")}\\s+)?"
         private val end = """(?!\p{L})"""
         private val join = """(?:\s*(?:,|${any("and")}(?!\p{L}))\s*|\s*)"""
         private val hourOf = """(?:$hour$end|$hourAbbr\.)"""
@@ -265,22 +268,22 @@ object Kitchen {
         val pattern = Regex(
             listOf(
                 phrase,
-                "(?:$num\\s*|$one\\s+)$hour$end$andHalf",
-                "$num\\s*$hourOf$join$num\\s*$min$end",
+                "(?:$num\\s*|$one\\s+)$of$hour$end$andHalf",
+                "$num\\s*$of$hourOf$join$num\\s*$of$min$end",
                 // French "1h30", "2 h 15".
                 """\d+\s*h(?:\d{1,2}|\s+\d{2})(?![\d\p{L}]|[.,]\d)""",
-                "$num$range$num\\s*(?:$hour|$min|$sec)$end",
-                "$num\\s*(?:$hour|$min|$sec)$end",
+                "$num$range$num\\s*$of(?:$hour|$min|$sec)$end",
+                "$num\\s*$of(?:$hour|$min|$sec)$end",
                 "$one\\s+$hour$end",
             ).joinToString("|", "(?:", ")"),
             RegexOption.IGNORE_CASE,
         )
 
-        private val halfRe = Regex("^($num|$one)\\s*$hour$end$andHalf$")
-        private val hourMinRe = Regex("^($num)\\s*$hourOf$join($num)\\s*$min$")
+        private val halfRe = Regex("^($num|$one)\\s*$of$hour$end$andHalf$")
+        private val hourMinRe = Regex("^($num)\\s*$of$hourOf$join($num)\\s*$of$min$")
         private val frenchRe = Regex("""^(\d+)\s*h\s*(\d{1,2})$""")
-        private val rangeRe = Regex("^($num)$range($num)\\s*(\\p{L}+)$")
-        private val singleRe = Regex("^($num|$one)\\s*(\\p{L}+)$")
+        private val rangeRe = Regex("^($num)$range($num)\\s*$of(\\p{L}+)$")
+        private val singleRe = Regex("^($num|$one)\\s*$of(\\p{L}+)$")
         private val oneRe = Regex("^$one$")
         private val hourRe = Regex("^$hour$")
         private val minRe = Regex("^$min$")

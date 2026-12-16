@@ -1,5 +1,5 @@
 {
-  "_about": "The words a recipe step uses for a time, by language (hour_abbr: the hour words that are abbreviations, which may take a dot before their minutes, as in 1 Std. 30 Min.), for the timers in Cook Mode (#77). Read by src/lib/parseTimes.js and by the watch (android/wear Kitchen.kt). scripts/step-times.test.js fails when the app gains a language that has no entry here.",
+  "_about": "The words a recipe step uses for a time, by language (hour_abbr: the hour words that are abbreviations, which may take a dot before their minutes, as in 1 Std. 30 Min.; unit_of: a word between a number and its unit, as in 20 de minute), for the timers in Cook Mode (#77). Read by src/lib/parseTimes.js and by the watch (android/wear Kitchen.kt). scripts/step-times.test.js fails when the app gains a language that has no entry here.",
   "en": {
     "hour": [
       "hours",
@@ -247,6 +247,59 @@
       "en halvtimme": 1800,
       "en halv timme": 1800,
       "halvtimme": 1800
+    }
+  },
+  "ro": {
+    "hour": [
+      "ore",
+      "oră",
+      "ora",
+      "h"
+    ],
+    "hour_abbr": [
+      "h"
+    ],
+    "minute": [
+      "minute",
+      "minut",
+      "min"
+    ],
+    "second": [
+      "secunde",
+      "secundă",
+      "secunda",
+      "sec",
+      "s"
+    ],
+    "one": [
+      "un"
+    ],
+    "to": [
+      "până la",
+      "sau"
+    ],
+    "and": [
+      "și",
+      "şi",
+      "si"
+    ],
+    "and_half": [
+      "și jumătate",
+      "şi jumătate",
+      "si jumătate",
+      "si jumatate"
+    ],
+    "unit_of": [
+      "de"
+    ],
+    "phrases": {
+      "o oră": 3600,
+      "o oră și jumătate": 5400,
+      "o oră şi jumătate": 5400,
+      "o jumătate de oră": 1800,
+      "jumătate de oră": 1800,
+      "o jumatate de ora": 1800,
+      "jumatate de ora": 1800
     }
   },
   "ru": {

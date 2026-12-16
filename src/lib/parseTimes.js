@@ -37,6 +37,9 @@ const HOUR_ABBR = _any('hour_abbr');
 const MIN = _any('minute');
 const SEC = _any('second');
 const ONE = _any('one');
+// The word some languages put between a number and its unit: Romanian
+// "20 de minute", from twenty up.
+const OF = `(?:${_any('unit_of')}\\s+)?`;
 // A unit ends where its word does. An abbreviation's dot ("Std.") stays
 // with the sentence, which it may also be ending.
 const END = '(?!\\p{L})';
@@ -54,14 +57,14 @@ const PHRASE = PHRASES.size
 const PATTERN = new RegExp(
   '(' +
     PHRASE + '|' +
-    `(?:${NUM}\\s*|${ONE}\\s+)${HOUR}${END}${AND_HALF}` + '|' +
-    `${NUM}\\s*${HOUR_OF}${AND}${NUM}\\s*${MIN}${END}` + '|' +
+    `(?:${NUM}\\s*|${ONE}\\s+)${OF}${HOUR}${END}${AND_HALF}` + '|' +
+    `${NUM}\\s*${OF}${HOUR_OF}${AND}${NUM}\\s*${OF}${MIN}${END}` + '|' +
     // French "1h30", "2 h 15": an hour and bare minutes, two of them when
     // spaced so "1 h 3 eggs" is not three minutes past. A sentence may end
     // right after ("1h30."), a decimal may not ("1h30.5").
     `\\d+\\s*h(?:\\d{1,2}|\\s+\\d{2})(?![\\d\\p{L}]|[.,]\\d)` + '|' +
-    `${NUM}${TO}${NUM}\\s*(?:${HOUR}|${MIN}|${SEC})${END}` + '|' +
-    `${NUM}\\s*(?:${HOUR}|${MIN}|${SEC})${END}` + '|' +
+    `${NUM}${TO}${NUM}\\s*${OF}(?:${HOUR}|${MIN}|${SEC})${END}` + '|' +
+    `${NUM}\\s*${OF}(?:${HOUR}|${MIN}|${SEC})${END}` + '|' +
     // "an hour", "una hora": one, said as a word, of hours only.
     `${ONE}\\s+${HOUR}${END}` +
   ')',
@@ -89,15 +92,15 @@ function _unitSeconds(u) {
 function _seconds(matched) {
   const text = matched.toLowerCase();
   if (PHRASES.has(text)) return PHRASES.get(text);
-  let m = text.match(new RegExp(`^(${NUM}|${ONE})\\s*${HOUR}${END}${AND_HALF}$`, 'u'));
+  let m = text.match(new RegExp(`^(${NUM}|${ONE})\\s*${OF}${HOUR}${END}${AND_HALF}$`, 'u'));
   if (m) return Math.round((_num(m[1]) + 0.5) * 3600);
-  m = text.match(new RegExp(`^(${NUM})\\s*${HOUR_OF}${AND}(${NUM})\\s*${MIN}$`, 'u'));
+  m = text.match(new RegExp(`^(${NUM})\\s*${OF}${HOUR_OF}${AND}(${NUM})\\s*${OF}${MIN}$`, 'u'));
   if (m) return Math.round(_num(m[1]) * 3600 + _num(m[2]) * 60);
   m = text.match(/^(\d+)\s*h\s*(\d{1,2})$/);
   if (m) return +m[1] * 3600 + +m[2] * 60;
-  m = text.match(new RegExp(`^(${NUM})${TO}(${NUM})\\s*(\\p{L}+)$`, 'u'));
+  m = text.match(new RegExp(`^(${NUM})${TO}(${NUM})\\s*${OF}(\\p{L}+)$`, 'u'));
   if (m) return Math.round(Math.min(_num(m[1]), _num(m[2])) * _unitSeconds(m[3]));
-  m = text.match(new RegExp(`^(${NUM}|${ONE})\\s*(\\p{L}+)$`, 'u'));
+  m = text.match(new RegExp(`^(${NUM}|${ONE})\\s*${OF}(\\p{L}+)$`, 'u'));
   if (m) return Math.round(_num(m[1]) * _unitSeconds(m[2]));
   return 0;
 }
