@@ -6,6 +6,7 @@ import { requireAuth, requireAdmin, userMgmtActive } from '../middleware/auth.js
 import { testSmtp, isSmtpEnvLocked } from '../email.js';
 import { isAiEnvLocked, getAiConfig } from '../ai.js';
 import { getInstanceDefaults, setInstanceDefaults } from '../lib/instance-defaults.js';
+import { airGapEnv } from '../lib/off-local.js';
 
 const router = Router();
 
@@ -42,8 +43,15 @@ router.get('/env-locks', requireAuth, wrap(async (req, res) => {
   // returns 409. Mirrors NT for TraceApps parity.
   const { isBackupEnvLocked } = await import('./full-backup.js').catch(() => ({}));
   const backup_locked = typeof isBackupEnvLocked === 'function' ? isBackupEnvLocked() : false;
+  // off_local: the server has a local Open Food Facts mirror (OFF_LOCAL_DB),
+  // so Settings shows its status; off_local_only: air-gap (OFF_LOCAL_ONLY).
+  const off_local = !!process.env.OFF_LOCAL_DB;
+  // Air-gap holds on the setting alone, mirror or not (lib/off-local.js).
+  const off_local_only = airGapEnv();
   res.json({
     smtp: isSmtpEnvLocked(),
+    off_local,
+    off_local_only,
     ai: aiLocked,
     ai_enabled,
     ...aiServer,

@@ -788,11 +788,14 @@
     if ($offEnabled) downloadFromOFF();
   }
 
-  async function downloadFromOFF() {
+  // `live`: the Refresh from OFF button asks Open Food Facts itself, past a
+  // server's local mirror, for an edit made there since the last snapshot.
+  // A fresh scan reads the mirror.
+  async function downloadFromOFF({ live = false } = {}) {
     if (!draft.barcode) { showError($_('pantry_sheet_extra.toast.enter_barcode')); return; }
     refreshSource = 'off'; downloading = true; downloadSuccess = false;
     try {
-      const result = await lookupBarcode(draft.barcode);
+      const result = await lookupBarcode(draft.barcode, { live });
       if (!result) { showError($_('pantry_sheet_extra.toast.not_found_off')); return; }
       _applyRefresh(result);
     } catch (e) { showError(failed('fail.off_lookup', e)); }
@@ -1213,7 +1216,7 @@
                   </button>
                   {#if !usdaId}
                   <button type="button" class="btn btn-secondary off-btn"
-                    on:click={downloadFromOFF} disabled={downloading}
+                    on:click={() => downloadFromOFF({ live: true })} disabled={downloading}
                     title={$_('pantry_item_sheet_ui.off_pull_title')}>
                     <span class="material-symbols-rounded off-btn-ico">download</span>
                     {downloading && refreshSource === 'off' ? $_('common.loading') : downloadSuccess && refreshSource === 'off' ? $_('pantry_item_sheet_ui.off_updated') : $_('pantry_editor.actions.refresh_off')}

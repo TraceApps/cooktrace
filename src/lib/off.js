@@ -22,6 +22,7 @@ import { settingPrefix, settingScope } from './setting-key.js';
 import { cleanCodes } from './allergens.js';
 import { regionalDefault } from './regional-defaults.js';
 import { REGIONAL_OPTIONS } from '../../server/lib/regional-options.js';
+import { barcodeOfCountry, ranksOwnBarcodes } from './gs1-country.js';
 
 // A food search setting nobody chose: the server's default, else this
 // device's locale (cooktrace#93). Same rule as the settings stores.
@@ -71,14 +72,45 @@ export function offSearchLangs(lang) {
 }
 
 // Re-rank OFF search results within the fetched page so higher-quality
-// entries surface first. OFF's server-side relevance is name-match based
-// and doesn't consider completeness — a search for "yogurt" returns
-// entries with 3 nutriment fields set alongside entries with 40 filled
-// in. Sort by image presence, completeness score, then Nutri-Score
-// presence. Missing fields degrade to 0.
-function _rankOFFResults(items) {
-  if (!Array.isArray(items) || items.length < 2) return items;
+// entries surface first among equally good matches. OFF's relevance is
+// name-match based and doesn't consider completeness: a search for "yogurt"
+// returns entries with 3 nutriment fields set alongside entries with 40
+// filled in. Within matches of about the same relevance (`_score` within
+// 10% of the best in its group, as in NutriTrace), sort by the country's own
+// barcodes, image presence, completeness score, then Nutri-Score presence.
+// A clearly better match keeps its place: "Milk" stays above "Chocolate
+// Milk" whatever their barcodes. Missing fields degrade to 0; a page without
+// scores is sorted by quality alone, as before.
+//
+// With a Search Country of the United States or Canada, that country's own
+// barcodes (by GS1 prefix) come first, as in NutriTrace (nutritrace#363):
+// a French bottle also tagged "sold in the US" no longer beats the US
+// listing. Elsewhere imports are the norm and a local prefix says little.
+const OFF_RELEVANCE_BAND = 0.9;
+function _rankOFFResults(entries, country = null) {
+  if (!Array.isArray(entries)) return [];
+  if (entries.length < 2) return entries.map(e => e.item);
+  const scored = entries.every(e => typeof e.score === 'number' && Number.isFinite(e.score));
+  if (!scored) return _qualitySort(entries.map(e => e.item), country);
+  const byScore = entries.slice().sort((a, b) => b.score - a.score);
+  const out = [];
+  let group = [];
+  let top = null;
+  const flush = () => { out.push(..._qualitySort(group, country)); group = []; };
+  for (const e of byScore) {
+    if (top === null || e.score < top * OFF_RELEVANCE_BAND) { flush(); top = e.score; }
+    group.push(e.item);
+  }
+  flush();
+  return out;
+}
+function _qualitySort(items, country) {
+  const own = !!country && ranksOwnBarcodes(country);
   return items.slice().sort((a, b) => {
+    if (own) {
+      const d = (barcodeOfCountry(b.barcode, country) ? 1 : 0) - (barcodeOfCountry(a.barcode, country) ? 1 : 0);
+      if (d) return d;
+    }
     const aImg = a.img_url ? 1 : 0;
     const bImg = b.img_url ? 1 : 0;
     if (aImg !== bImg) return bImg - aImg;
@@ -104,7 +136,9 @@ function _wrapCapacitor(res) {
   };
 }
 
-async function _extFetch(url) {
+// `live`: ask Open Food Facts itself even when the server has a local mirror
+// (Refresh from OFF); the server's proxy skips the mirror for it.
+async function _extFetch(url, { live = false } = {}) {
   if (isNative && !getServerUrl()) {
     // Through lib/native-http.js: plain http:// only to a confirmed local server.
     const { NativeHttp } = await import('./native-http.js');
@@ -115,7 +149,7 @@ async function _extFetch(url) {
     });
     return _wrapCapacitor(res);
   }
-  return fetch(apiUrl('/api/proxy?url=' + encodeURIComponent(url)));
+  return fetch(apiUrl('/api/proxy?url=' + encodeURIComponent(url) + (live ? '&live=1' : '')));
 }
 
 /**
@@ -135,7 +169,7 @@ export function canonicalizeBarcode(code) {
  * Look up a barcode on Open Food Facts. Returns a normalized object
  * shaped for the pantry editor, or null if no product / network error.
  */
-export async function lookupBarcode(barcode) {
+export async function lookupBarcode(barcode, { live = false } = {}) {
   const code = canonicalizeBarcode(barcode);
   if (!code) return null;
   try {
@@ -148,7 +182,7 @@ export async function lookupBarcode(barcode) {
     // hit and a live v3 hit are treated the same. Parallel to NutriTrace
     // #133 migration.
     const url = `${OFF_BASE}/api/v3/product/${encodeURIComponent(code)}?lc=${encodeURIComponent(lc)}`;
-    const res = await _extFetch(url);
+    const res = await _extFetch(url, { live });
     if (!res.ok) return null;
     const data = await res.json();
     if (data.status !== 1 && data.status !== 'success') return null;
@@ -210,8 +244,11 @@ export async function searchByName(query, page = 1) {
   }
   if (!res.ok) throw Object.assign(new Error(`Open Food Facts answered ${res.status}`), { status: res.status });
   const data = await res.json();
-  const items = _rankOFFResults((data.hits || []).map(p => _mapOFFProduct(p)).filter(Boolean));
-  if (countryDropped) items.countryDropped = true;
+  const items = _rankOFFResults((data.hits || [])
+    .map(p => ({ item: _mapOFFProduct(p), score: p ? p._score : undefined }))
+    .filter(e => e.item), country);
+  // A local mirror file without countries searches every country and says so.
+  if (countryDropped || (country && data.country_ignored)) items.countryDropped = true;
   return items;
 }
 
@@ -228,6 +265,14 @@ export async function contributeToOFF(item, settings) {
 
   const username = String((settings && settings.offUsername) || '').trim();
   const password = (settings && settings.offPassword) || '';
+  // An air-gapped server (OFF_LOCAL_ONLY) refuses before the photo is read.
+  try {
+    const { get } = await import('svelte/store');
+    const { envLocks } = await import('../stores/settings.js');
+    if (get(envLocks)?.off_local_only) throw Object.assign(new Error('Air-gapped'), { kind: 'off_local_only' });
+  } catch (e) {
+    if (e?.kind === 'off_local_only') throw e;
+  }
   if (!username || !password) throw new OffShareError('no_account');
   const uploadCountry = (settings && settings.offUploadCountry) || 'Auto';
   const lang = (typeof navigator !== 'undefined' && navigator.language || 'en').substring(0, 2).toLowerCase();
@@ -293,6 +338,8 @@ export async function contributeToOFF(item, settings) {
   }
   const out = await res.json().catch(() => ({}));
   if (!res.ok) {
+    // Air-gapped server (OFF_LOCAL_ONLY): its own message, not "unreachable".
+    if (out.kind === 'off_local_only') throw Object.assign(new Error(out.error || 'Air-gapped'), { kind: 'off_local_only' });
     if (out.kind) throw new OffShareError(out.kind, out.detail || '');
     throw new Error(out.error || `API error ${res.status}`);
   }
@@ -303,6 +350,7 @@ export async function contributeToOFF(item, settings) {
 /** Open Food Facts' answer in plain words (never a parse error), or null for
  *  an error that isn't Open Food Facts' (the caller words it). */
 export function offShareMessage(e, t) {
+  if (e?.kind === 'off_local_only') return t('off_share.air_gap');
   if (e?.kind === 'login') return t('off_share.login');
   if (e?.kind === 'refused') return e.detail ? t('off_share.refused', { values: { detail: e.detail } }) : t('off_share.refused_plain');
   if (e?.kind === 'unreachable') return t('off_share.unreachable');

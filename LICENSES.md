@@ -13,6 +13,7 @@ CookTrace does not bundle any food or recipe database inside the Docker image. A
 | Source                       | License                          | How CookTrace uses it                                                                                                                                    |
 | ---------------------------- | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Open Food Facts**          | [ODbL 1.0][odbl]                 | Live queries against the OFF public API (search-a-licious). Only foods the user actually searches are cached locally in that user's SQLite.              |
+| **Open Food Facts (mirror)** | [ODbL 1.0][odbl]                 | Opt-in via `OFF_LOCAL_DB`. The server downloads Open Food Facts' own public snapshot ([Hugging Face][hf-off]) to the operator's disk and answers lookups from it. |
 | **USDA FoodData Central**    | Public Domain (US Government)    | Live queries with the user's own [api.data.gov][usda] key. No license restrictions.                                                                      |
 | **Mealie** (per user)        | User-owned; Mealie itself is AGPL-3.0 | Live queries against the user's own Mealie instance (user provides URL + API token). Bulk recipe import via `.zip` drop.                            |
 | **Paprika**                  | User's own recipes               | Bulk import via `.paprikarecipes` (zip) export. CookTrace acts only as an importer.                                                                     |
@@ -22,6 +23,7 @@ CookTrace does not bundle any food or recipe database inside the Docker image. A
 
 [odbl]: https://opendatacommons.org/licenses/odbl/1-0/
 [usda]: https://api.data.gov/
+[hf-off]: https://huggingface.co/datasets/openfoodfacts/product-database
 [rs-mit]: https://github.com/hhursev/recipe-scrapers/blob/main/LICENSE
 
 ## Notes for operators
@@ -30,7 +32,11 @@ CookTrace does not bundle any food or recipe database inside the Docker image. A
 
 Individual per-request records are queried on demand. Only a small per-user cache of foods actually searched accumulates in each user's local SQLite. No substantial derived database is redistributed by CookTrace, so ODbL's share-alike terms don't apply to the default configuration.
 
-If a future release introduces a local OFF mirror (as NutriTrace has), operators running a multi-user or public CookTrace instance with the mirror enabled would inherit OFF's ODbL obligations for that operation. Not applicable today.
+### Open Food Facts local mirror (`OFF_LOCAL_DB`)
+
+Opt-in. When enabled, the CookTrace server downloads Open Food Facts' own public snapshot (Parquet, from Hugging Face by default) to the operator's disk and answers lookups from it. The Docker image never contains Open Food Facts data; the download happens on the operator's volume at runtime.
+
+**ODbL share-alike applies to operators who run a multi-user or public CookTrace instance with the mirror enabled.** In practice this is simple to meet: the source data is public at the Hugging Face address above under ODbL, so pointing people there covers the "source available" requirement. An operator who restructures or extends the data beyond plain lookups may need to publish that derived database under ODbL too. Single-user self-hosters running the mirror for themselves have no one to share with.
 
 ### USDA FoodData Central
 

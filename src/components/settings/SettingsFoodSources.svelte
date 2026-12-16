@@ -17,6 +17,7 @@
   } from '../../stores/settings.js';
   import SettingsFederation from './SettingsFederation.svelte';
   import SettingsImportFromNT from './SettingsImportFromNT.svelte';
+  import OffMirrorPanel from './OffMirrorPanel.svelte';
 
   // The same lists as the server's defaults (server/lib/regional-options.js;
   // scripts/regional-defaults.test.js keeps them equal).
@@ -56,6 +57,7 @@
   </div>
   <p class="sub-label">{$_('settings_page.off.section')}</p>
   <div class="card settings-card">
+    <OffMirrorPanel licensesUrl="https://github.com/TraceApps/cooktrace/blob/main/LICENSES.md" />
     <div class="setting-row">
       <div>
         <span class="setting-label">{$_('settings_page.off.enable')}</span>

@@ -18,6 +18,7 @@ import { detectImageTypeFromBuffer } from '../lib/image-magic.js';
 import { shareWithOff, OffShareError, OFF_HOST, OFF_STAGING_HOST } from '../lib/off-contribute.js';
 import { APP_VERSION } from './version-source.js';
 import { logger } from '../logger.js';
+import { isLocalOffOnly } from '../lib/off-local.js';
 
 const router = Router();
 const limit = makeRateLimiter({ max: 20, windowMs: 60_000, label: 'off-contribute' });
@@ -37,6 +38,9 @@ function readUpload(req, res, next) {
 }
 
 router.post('/contribute', limit, requireAuth, readUpload, async (req, res) => {
+  if (isLocalOffOnly()) {
+    return res.status(403).json({ error: 'OFF contributions are disabled on this server (air-gap mode).', kind: 'off_local_only' });
+  }
   let fields;
   try { fields = JSON.parse(req.body?.fields || '{}'); } catch { fields = null; }
   if (!fields || typeof fields !== 'object' || Array.isArray(fields)) {

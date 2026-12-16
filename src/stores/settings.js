@@ -562,7 +562,7 @@ export const aiEnabled       = createSettingStore('aiEnabled',       false);
 // Server-driven env-lock state. Populated from /api/app-config/env-locks
 // at app startup. Mirrors NutriTrace #36 fix so AI_ENABLED=true in env
 // actually enables the assistant.
-export const envLocks = writable({ smtp: false, ai: false, ai_enabled: false, oidc_provider_ids: [] });
+export const envLocks = writable({ smtp: false, ai: false, ai_enabled: false, off_local: false, off_local_only: false, oidc_provider_ids: [] });
 export const aiEffectivelyEnabled = derived(
   [aiEnabled, envLocks],
   ([$aiEnabled, $envLocks]) => !!$aiEnabled || (!!$envLocks.ai && !!$envLocks.ai_enabled)

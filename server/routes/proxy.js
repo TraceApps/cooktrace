@@ -4,6 +4,8 @@ import { redactUrl } from '../lib/redact-url.js';
 import { fetchChecked, readBody } from '../lib/ssrf-guard.js';
 import { frameAncestorsDirective } from '../lib/frame-ancestors.js';
 import { makeRateLimiter } from '../middleware/rate-limit.js';
+import { isLocalOffEnabled, isLocalOffOnly } from '../lib/off-local.js';
+import { tryLocalOff } from '../lib/off-local-proxy.js';
 
 const router = Router();
 const proxyLimit = makeRateLimiter({ max: 60, windowMs: 60_000, label: 'proxy' });
@@ -34,6 +36,24 @@ router.get('/', async (req, res) => {
 
     if (!isApiHost && !isImgHost) {
       return res.status(403).json({ error: 'Domain not allowed' });
+    }
+
+    // The local Open Food Facts mirror (OFF_LOCAL_DB) answers first. A miss
+    // or an error goes on to the public service, unless OFF_LOCAL_ONLY is
+    // set (air-gap: the mirror's answer stands, even when empty). `live=1`
+    // (Refresh from OFF) skips the mirror: it is a periodic snapshot, and a
+    // refresh is for an edit made on Open Food Facts since. Air-gapped, the
+    // mirror still answers.
+    const wantLive = req.query.live === '1' && !isLocalOffOnly();
+    if (isLocalOffEnabled() && isApiHost && !wantLive) {
+      const local = await tryLocalOff(parsed);
+      if (local !== undefined) return res.json(local);
+    }
+    // Air-gapped: nothing the mirror didn't answer goes out, including when
+    // the mirror is still downloading or failed to open.
+    if (isApiHost && isLocalOffOnly()) {
+      logger.warn(`[proxy] OFF_LOCAL_ONLY is set and the local mirror has no answer for ${redactUrl(url)}; not asking the public service`);
+      return res.status(503).json({ error: 'Local OFF mirror has no answer; remote disabled (OFF_LOCAL_ONLY)' });
     }
 
     const controller = new AbortController();

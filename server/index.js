@@ -23,6 +23,7 @@ import dataRoutes   from './routes/data.js';
 import uploadRoutes from './routes/upload.js';
 import settingsRoutes  from './routes/settings.js';
 import appConfigRoutes  from './routes/app-config.js';
+import offLocalRoutes   from './routes/off-local.js';
 import aiRoutes         from './routes/ai.js';
 import fullBackupRoutes from './routes/full-backup.js';
 import syncRoutes       from './routes/sync.js';
@@ -250,6 +251,7 @@ router.use('/api/data',         dataRoutes);
 router.use('/api/upload',       uploadRoutes);
 router.use('/api/settings',     settingsRoutes);
 router.use('/api/app-config',   appConfigRoutes);
+router.use('/api/off-local',    offLocalRoutes);
 router.use('/api/ai',           aiRoutes);
 router.use('/api/full-backup',  fullBackupRoutes);
 router.use('/api/updates',      updatesRoutes);
@@ -385,6 +387,15 @@ app.listen(PORT, async () => {
     const n = sealStoredSecrets(db);
     if (n) logger.info(`[secrets] encrypted ${n} saved secret(s) in user settings`);
   }).catch(e => logger.warn(`[secrets] not sealed: ${e.message}`));
+
+  // The local Open Food Facts mirror (OFF_LOCAL_DB): open it, or start the
+  // first download in the background, then refresh it on its schedule.
+  import('./lib/off-local.js').then(({ primeFromStartup }) => primeFromStartup()).catch(e => {
+    logger.warn(`[off-local] prime failed: ${e.message}`);
+  });
+  import('./lib/off-local-scheduler.js').then(({ startOffLocalScheduler }) => startOffLocalScheduler()).catch(e => {
+    logger.warn(`[off-local-scheduler] failed to start: ${e.message}`);
+  });
 
   // Start the notification + sync scheduler
   import('./lib/scheduler.js').then(({ startScheduler }) => startScheduler()).catch(e => {

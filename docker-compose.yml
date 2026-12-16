@@ -7,6 +7,12 @@ services:
     volumes:
       - ${DATA_DB_PATH}:/data/db
       - ${DATA_UPLOADS_PATH}:/data/uploads
+      # Optional: a local Open Food Facts mirror for the Pantry's barcode and
+      # name lookups (see DEPLOY.md, "Local Open Food Facts mirror").
+      # Uncomment, then set OFF_LOCAL_DB in .env. Mount the parent folder,
+      # not the file: Docker turns a missing single-file mount into a folder,
+      # and the mirror's refresh swaps the file in place.
+      # - ${OFF_LOCAL_DB_HOST_PATH:-./off-mirror}:/data/off-mirror
     # Forward every variable from .env into the container. Without this, only
     # variables explicitly named in the `environment:` block below reach the
     # app, so .env settings like INSECURE_COOKIES would be silently ignored

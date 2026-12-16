@@ -144,6 +144,58 @@ Optional integrations:
 
 - `PUBLIC_API_ENABLED` / `PUBLIC_API_WRITE_ENABLED`: general-purpose REST routes for your own scripts and automations. See `docs/public-api.md`.
 - `WEBHOOKS_ENABLED` / `ALLOW_PRIVATE_WEBHOOK_URLS`: outgoing webhooks. See `docs/webhooks.md`.
+- `OFF_LOCAL_DB` / `OFF_LOCAL_ONLY` / `OFF_LOCAL_COUNTRIES` / `OFF_LOCAL_URL` / `OFF_LOCAL_FILTER_MEMORY`: a local Open Food Facts mirror. See [Local Open Food Facts mirror](#local-open-food-facts-mirror).
+
+## Local Open Food Facts mirror
+
+The Pantry's barcode scans and Open Food Facts searches can come from a copy of Open Food Facts on your own server: for a strict-egress or air-gapped network, or to keep working when Open Food Facts is down. It's the same mirror NutriTrace has, and it's off unless you set `OFF_LOCAL_DB`.
+
+### Setup
+
+1. Uncomment the mirror's mount in `docker-compose.yml`. Mount the parent folder, not the file: Docker turns a missing single-file mount into a folder, and the refresh swaps the file in place.
+   ```yaml
+   - ${OFF_LOCAL_DB_HOST_PATH:-./off-mirror}:/data/off-mirror
+   ```
+2. In `.env`:
+   ```bash
+   OFF_LOCAL_DB_HOST_PATH=/path/on/host/off-mirror
+   OFF_LOCAL_DB=/data/off-mirror/off.parquet
+   # Optional: keep only these countries' products (names or tags, comma-separated)
+   # OFF_LOCAL_COUNTRIES=United States
+   # Optional: never ask the public Open Food Facts (air-gap)
+   # OFF_LOCAL_ONLY=1
+   ```
+3. `docker compose up -d`. On first start CookTrace downloads Open Food Facts' own snapshot from Hugging Face (about 7-8 GB, Parquet) in the background. Until it's done, lookups go to the public service as before (air-gapped, they fail). **Settings > Food Sources > Open Food Facts** shows the download's progress; the log says `[off-local] refresh complete` when it's ready.
+
+The image needs nothing extra: the mirror runs on DuckDB inside the server. From this release the image is based on Debian (`node:24-slim`) instead of Alpine, because DuckDB has no Alpine build.
+
+### What it does
+
+- **Barcode scans and Pantry searches** try the mirror first. A product the mirror doesn't have (one added to Open Food Facts since the last refresh, say) is asked of the public service, unless `OFF_LOCAL_ONLY=1`.
+- **The Search Country** works as with the public search: the snapshot lists the countries each product is sold in. For the United States and Canada, among equally good matches the country's own barcodes (by GS1 prefix) come first, so a US search shows the US listing before European packaging also tagged as sold in the US. Other countries keep the usual order. A custom mirror file without `countries_tags` searches every country, and the Pantry says so.
+- **Allergens, traces and the origin flag** come from the mirror too.
+- **Air-gapped** (`OFF_LOCAL_ONLY=1`, or `true`; empty, `0`, `false`, `no` or `off` is off): nothing is asked of Open Food Facts, even while the mirror is still downloading or if it can't be opened, or if `OFF_LOCAL_DB` is missing, so until the mirror is ready searches and scans fail. USDA searches are refused the same way. Product photos still load from Open Food Facts' image server; block `images.openfoodfacts.org` at your firewall if nothing may leave.
+- **A mirror file that won't open** (a damaged download, say) shows in **Settings > Food Sources > Open Food Facts** with the reason. **Retry** downloads a fresh copy, or copy a good file over it; neither needs a restart. Until then lookups go to the public service, or, air-gapped, fail.
+- **Sharing a product to Open Food Facts** still goes to the public service; with `OFF_LOCAL_ONLY=1` CookTrace refuses it and says why.
+- **Android:** a phone connected to your server goes through the server, so it uses the mirror. A phone used without a server asks Open Food Facts directly.
+
+### A regional mirror
+
+`OFF_LOCAL_COUNTRIES` (for example `United States`, or `en:united-states,en:canada`) keeps only the products sold in those countries each time the mirror downloads. For one country the file shrinks to well under 1 GB, and searches and scans get much faster.
+
+- A refresh needs room for the mirror you have, the full download and the filtered copy at once.
+- A name that matches no product (a misspelling) fails the refresh and keeps the mirror you had.
+- A barcode from another country isn't in a regional mirror: it goes to the public service, or with `OFF_LOCAL_ONLY=1` it isn't found.
+- Settings shows the countries the mirror holds now, and the ones the next refresh will keep. **Refresh Now** applies a change right away.
+- Filtering uses at most 2 GB of memory and spills the rest to a temporary folder beside the mirror; `OFF_LOCAL_FILTER_MEMORY` changes the cap (for example `1GB` on a small host).
+
+### Refreshing
+
+The mirror is a snapshot, so it refreshes itself: **Settings > Food Sources > Open Food Facts > Auto-Refresh** (admins): `Off`, `Daily`, `Weekly` (default) or `Monthly`. Each refresh downloads the whole snapshot again (Open Food Facts publishes no partial updates), checks that it opens, and swaps it in; no restart, and the old mirror keeps answering until then. **Refresh Now** starts one right away. A scheduled refresh that fails waits a day before the next try.
+
+### Backups and license
+
+The mirror file is not in CookTrace's backups: it's a public, reproducible download, and the next refresh brings it back. Keep the mirror outside the uploads folder (`/data/uploads`), which backups include. Open Food Facts data is under the [Open Database License (ODbL)](https://opendatacommons.org/licenses/odbl/1-0/); if you serve other people from an instance with the mirror on, the share-alike terms apply to you. See [LICENSES.md](LICENSES.md).
 
 ## Two-step sign-in
 

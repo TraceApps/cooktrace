@@ -14,17 +14,21 @@ RUN npm run build
 # node:24 follows the newest Node 24 LTS release, so every image build picks up
 # its security fixes without a Dockerfile change (24.22.1 or later carries the
 # CVE-2026-111497 fix, nutritrace#302).
-FROM node:24-alpine
-# python3 + make + g++ are needed by better-sqlite3's native build.
-# py3-pip + the recipe-scrapers Python lib power the "Enhanced" URL
-# import tier (300+ site-specific extractors) — same container, no
-# sidecar. Mealie ships this lib inline because their backend is
-# Python; we install it alongside Node so the Node scrape route can
-# shell out to it via subprocess. The --break-system-packages flag
-# is required by pip on Alpine 3.18+ which marks system Python as
-# externally managed.
-RUN apk add --no-cache python3 py3-pip make g++ \
-    && pip3 install --no-cache-dir --break-system-packages 'recipe-scrapers>=14.0.0'
+# Debian-slim, not Alpine: the local Open Food Facts mirror (OFF_LOCAL_DB)
+# runs on DuckDB, whose @duckdb/node-bindings-linux-* libraries are linked
+# against glibc and don't load on musl ("Error loading shared library
+# ld-linux-*.so.2"). DuckDB ships no musl build, so the image needs glibc,
+# as NutriTrace's does. npm picks the right binding for amd64 and arm64.
+FROM node:24-slim
+# python3 + build-essential are needed by better-sqlite3's native build.
+# python3-pip + the recipe-scrapers Python lib power the "Enhanced" URL
+# import tier (300+ site-specific extractors) in the same container, no
+# sidecar: the Node scrape route shells out to it. --break-system-packages
+# is needed because Debian marks the system Python as externally managed.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends python3 python3-pip build-essential \
+ && pip3 install --no-cache-dir --break-system-packages 'recipe-scrapers>=14.0.0' \
+ && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY server/package*.json ./
 RUN npm install --omit=dev
@@ -32,6 +36,9 @@ COPY server/docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 RUN chmod +x /usr/local/bin/docker-entrypoint.sh
 COPY server/ .
 COPY --from=build /app/dist ./dist
+# The local Open Food Facts mirror ranks a country's own barcodes with the
+# app's own table; its import climbs out of /app/lib to /src/lib.
+COPY src/lib/gs1-country.js /src/lib/gs1-country.js
 # Also ship the root package.json so the server can read APP_VERSION
 # from it at runtime. The `COPY server/package*.json ./` step above
 # put the SERVER package.json at /app/package.json; overwriting it

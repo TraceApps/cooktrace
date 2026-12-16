@@ -7,6 +7,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+
+- **A local Open Food Facts mirror for the Pantry**, as NutriTrace has. With `OFF_LOCAL_DB` set, barcode scans and Pantry searches come from a copy of Open Food Facts on your own server: for a strict-egress or air-gapped network (`OFF_LOCAL_ONLY=1`), or to keep working when Open Food Facts is down. It keeps to the Search Country, and for the United States and Canada the country's own barcodes come first among equally good matches ([nutritrace#363](https://github.com/TraceApps/nutritrace/issues/363), thanks @kurbans). `OFF_LOCAL_COUNTRIES` keeps only some countries' products, for a file about a tenth of the size. Allergens, traces and the origin flag come from the mirror too, and **Refresh from OFF** still asks Open Food Facts itself. Settings > Food Sources > Open Food Facts shows its status, **Refresh Now** and **Auto-Refresh**. The server image is now based on Debian instead of Alpine, because DuckDB, which runs the mirror, has no Alpine build. See [the local mirror](https://traceapps.github.io/docs/cooktrace/off-mirror/).
+
 ### Fixed
 
 - **The Pantry's Open Food Facts search works with a Search Country set** ([nutritrace#355](https://github.com/TraceApps/nutritrace/issues/355), thanks @apedroheringer). Open Food Facts renamed the country field its search uses and refused every search that named the old one, so with any country chosen in Settings the Pantry found nothing on Open Food Facts. It uses the new name, and if Open Food Facts refuses the country filter again, the Pantry searches without it and says the results are from every country. A search Open Food Facts, USDA or NutriTrace didn't answer now says so, instead of looking like no results, and a USDA key it refuses is named as the reason. A search with a quote, colon or bracket in it (`12" pizza`) no longer fails on Open Food Facts.
