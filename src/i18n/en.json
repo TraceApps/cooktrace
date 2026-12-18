@@ -374,6 +374,12 @@
     "sso_sign_in_with":     "Sign In with {provider}",
     "sso_or":               "or",
     "no_signin_methods":    "No sign-in methods available. Ask your administrator.",
+    "other_server": {
+      "action":  "Use a different server",
+      "title":   "Use a different server?",
+      "message": "Disconnects the app from this server. Everything on this phone stays here, and you can connect to a server again in Settings > Server Connection.",
+      "confirm": "Disconnect"
+    },
     "errors": {
       "failed": "Couldn't sign in"
     },
@@ -2544,7 +2550,8 @@
     "checking": "Checking sign-in options…",
     "unreachable": "Can't reach your server right now. Check that it's running, then Retry.",
     "proxy_sign_in": "Something in front of your server is asking you to sign in. Sign in there, then reload this page.",
-    "server_error": "Your server answered with an error. Try again in a moment."
+    "server_error": "Your server answered with an error. Try again in a moment.",
+    "cors": "Your server answered, but the app can't read its answers: usually a reverse proxy in front of it removed the headers the app needs (CORS). Let the proxy pass CookTrace's Access-Control-Allow-Origin header, or allow https://app.cooktrace.local in its CORS settings."
   },
   "when": {
     "just_now": "Just Now",

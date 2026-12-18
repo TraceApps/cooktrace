@@ -223,7 +223,11 @@ test('the screens use it: setup, Settings, the sign-in page and the app link', (
   // The hint is kept once connected, not on the hand-back.
   assert.match(sc, /keepSsoLogoutHint\(_pendingLogoutHint\);\s*setServerUrl\(_pendingServerUrl\);/);
   assert.doesNotMatch(sc.slice(sc.indexOf('async function _finishSso'), sc.indexOf('async function _signedIn')), /localStorage|keepSsoLogoutHint/);
-  assert.match(sc, /keepSsoLogoutHint\(null\); \/\/ this server's SSO session/, 'Disconnect clears it');
+  // Disconnect (and the sign-in page's "Use a different server", #48) leave through leaveServer().
+  const disconnect = sc.slice(sc.indexOf('async function disconnect'), sc.indexOf('</script>'));
+  assert.match(disconnect, /await leaveServer\(\);/);
+  const lib = read('../src/lib/server-signin.js');
+  assert.match(lib.slice(lib.indexOf('export async function leaveServer')), /keepSsoLogoutHint\(null\); \/\/ this server's SSO session/, 'Disconnect clears it');
   assert.doesNotMatch(sc, /JSON\.parse/);
 
   const login = read('../src/routes/Login.svelte');

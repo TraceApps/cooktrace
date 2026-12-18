@@ -225,6 +225,31 @@ async function _fetchAuthFromServer({ waitMs = 8000 } = {}) {
   }
 }
 
+/**
+ * Signed in, and the app's pages can't read the server while the phone
+ * reaches it: a reverse proxy stripping CORS (#48). Every request fails
+ * as if offline, so say why once, instead of nothing. A refused request
+ * is a TypeError; a timeout isn't, and is offline as before.
+ */
+let _pagesBlockedSaid = false;
+async function _sayIfPagesBlocked(e) {
+  if (_pagesBlockedSaid || !(e instanceof TypeError) || !getStore(currentUser)) return;
+  try {
+    // CookTrace's native check (Android's HTTP, no CORS): throws unless
+    // the server itself answered.
+    const { checkServer, checkPagesCanRead } = await import('../lib/server-signin.js');
+    await checkServer(getServerUrl());
+    // Only a refusal the pages see again: a TypeError from anything else
+    // in the refresh isn't the proxy.
+    await checkPagesCanRead(getServerUrl());
+  } catch (e2) {
+    if (!e2?.cors || _pagesBlockedSaid) return; // the server out of reach too: offline, as before
+    _pagesBlockedSaid = true;
+    const { showToast } = await import('./toast.js');
+    showToast(e2.message, 12000, 'error');
+  }
+}
+
 /** Background refresh — updates cached auth if server is reachable.
  *  On native, never clear currentUser silently if the server is unreachable;
  *  but DO clear it when the server explicitly says "no user" (401 from /me),
@@ -274,7 +299,11 @@ async function _refreshAuthFromServer() {
       localStorage.setItem('ct:cachedUser', JSON.stringify(user));
       if (meData.csrf) localStorage.setItem('ct:csrf', meData.csrf);
       await loadServerSettings();
-    } catch {} // server unreachable — silently keep cached auth
+    } catch (e) {
+      // Server unreachable: keep cached auth. Unless the server answers
+      // the phone and only the app's pages can't read it (#48).
+      _sayIfPagesBlocked(e);
+    }
     return;
   }
   try {

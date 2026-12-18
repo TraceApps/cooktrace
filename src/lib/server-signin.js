@@ -14,7 +14,7 @@
 import { get, writable } from 'svelte/store';
 import { _ } from 'svelte-i18n';
 import { twoStepChallenge } from './two-step.js';
-import { healthNeedsSetup, explainConnectError } from './platform.js';
+import { healthNeedsSetup, explainConnectError, setServerUrl, setAuthToken, setNativeMode } from './platform.js';
 
 const WEB_PAGE = "Something other than CookTrace answered with a web page: often a sign-in proxy (Authentik, Authelia, Cloudflare Access), or this isn't your server's address. Let the app reach /api on your server.";
 const UNREACHABLE = "Can't reach your server right now. Check that it's running, then Retry.";
@@ -52,6 +52,7 @@ function _noAnswer(e) {
  * for the sign-in options.
  */
 export function serverProblemText(e, { native = false, otherwise = 'unreachable' } = {}) {
+  if (e?.cors) return e.message;
   if (e?.webPage) return native ? e.message : _say('server_signin.proxy_sign_in', PROXY_SIGN_IN);
   if (e?.serverError) return _say('server_signin.server_error', SERVER_ERROR);
   if (_noAnswer(e) || otherwise !== 'options') return _say('server_signin.unreachable', UNREACHABLE);
@@ -98,6 +99,52 @@ function _json(status, data) {
  */
 export function serverJson(res) {
   return _json(res?.status, res?.data);
+}
+
+// ── What the app's own pages can read (TraceApps/notetrace#48) ─────────
+// Sign-in and the server checks here go through Android's HTTP stack,
+// where CORS doesn't apply; everything after goes through the WebView
+// (https://app.cooktrace.local), where it does. A reverse proxy that drops
+// the server's Access-Control-Allow-Origin (Cosmos Cloud's header hardening
+// does by default) lets sign-in through, then refuses every answer after
+// it: the app opened on the sign-in page again, or looked offline for good.
+const CORS = "Your server answered, but the app can't read its answers: usually a reverse proxy in front of it removed the headers the app needs (CORS). Let the proxy pass CookTrace's Access-Control-Allow-Origin header, or allow https://app.cooktrace.local in its CORS settings.";
+
+/** The error for a server the app's pages can't read. */
+export function corsError() {
+  return Object.assign(new Error(_say('server_signin.cors', CORS)), { cors: true });
+}
+
+/**
+ * Whether the app's pages can read this server's answers: true, false (the
+ * request was refused, the CORS case), or null (no answer in time: can't
+ * tell). Asks /api/health as the app does, with credentials and a header
+ * that needs the browser's preflight, so a proxy that breaks either is
+ * caught. Only meaningful in the app, after its native request got through.
+ */
+export async function pagesCanRead(url, { waitMs = 5000, fetchImpl = globalThis.fetch } = {}) {
+  try {
+    await fetchImpl(`${url}/api/health`, {
+      credentials: 'include',
+      // Not a simple request, so the browser sends its preflight first; a
+      // header every server version allows (from TraceApps/notetrace#48).
+      headers: { 'Content-Type': 'application/json' },
+      // A WebView older than AbortSignal.timeout waits instead.
+      ...(typeof AbortSignal?.timeout === 'function' ? { signal: AbortSignal.timeout(waitMs) } : {}),
+    });
+    return true;
+  } catch (e) {
+    if (e?.name === 'TimeoutError' || e?.name === 'AbortError') return null;
+    return false;
+  }
+}
+
+/**
+ * The same check, as an error to throw: corsError() when the pages can't
+ * read a server whose native answer just came through.
+ */
+export async function checkPagesCanRead(url, opts) {
+  if (await pagesCanRead(url, opts) === false) throw corsError();
 }
 
 /** The same for a fetch() Response. */
@@ -194,7 +241,7 @@ export async function accountFor(url, token) {
 
 /** What went wrong connecting, in words a person can act on. */
 export function explainSignInError(e, url) {
-  return e?.webPage || e?.needsSetup ? e.message : explainConnectError(e, url);
+  return e?.webPage || e?.needsSetup || e?.cors ? e.message : explainConnectError(e, url);
 }
 
 /** The SSO sign-in page for the app's browser hand-off (lib/oidc-app-handoff.js). */
@@ -344,5 +391,38 @@ export function keepSsoLogoutHint(hint) {
   try {
     if (hint?.providerId && hint?.idTokenHint) localStorage.setItem(LOGOUT_HINT, JSON.stringify(hint));
     else localStorage.removeItem(LOGOUT_HINT);
+  } catch { /* storage unavailable */ }
+}
+
+/**
+ * Stop using this server: what's on the phone becomes its own
+ * (lib/local-account.js), and the app is local until a server is connected
+ * again in Settings > Server Connection. Disconnect there and "Use a
+ * different server" on the sign-in page (#48) both do this; the caller
+ * reloads.
+ */
+export async function leaveServer() {
+  // The data on the phone is the phone's own now (local mode), and goes
+  // to whichever account it's connected to next.
+  try {
+    const { setLocalOwner } = await import('./local-account.js');
+    await setLocalOwner();
+  } catch {}
+  // The account's settings stay with the phone too: kept per account and
+  // server, they'd otherwise vanish in local mode (lib/setting-key.js),
+  // and the first-run welcome would show as if the app were new.
+  const { settingPrefix, copySettingScope } = await import('./setting-key.js');
+  const accountScope = settingPrefix();
+  setServerUrl(null);
+  setAuthToken(null);
+  keepSsoLogoutHint(null); // this server's SSO session isn't the next one's
+  setNativeMode('local');
+  try { localStorage.removeItem('ct:cachedUser'); } catch {}
+  try {
+    // Signed out (the sign-in page's Use a different server, #48) there's
+    // no account's settings to bring, and the unscoped prefix would copy
+    // every account's keys.
+    if (accountScope !== 'wl_') copySettingScope(accountScope, settingPrefix('1'));
+    localStorage.setItem(settingPrefix('1') + 'setupComplete', 'true');
   } catch { /* storage unavailable */ }
 }

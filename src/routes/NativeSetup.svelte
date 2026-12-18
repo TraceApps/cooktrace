@@ -1,7 +1,7 @@
 <script>
   import { _ } from 'svelte-i18n';
   import { setNativeMode, setServerUrl, setAuthToken, resolveAssetUrl, iconUrl } from '../lib/platform.js';
-  import { checkServer, discoverSignIn, passwordSignIn, openSso, explainSignInError, serverProblemText } from '../lib/server-signin.js';
+  import { checkServer, checkPagesCanRead, discoverSignIn, passwordSignIn, openSso, explainSignInError, serverProblemText } from '../lib/server-signin.js';
   import { showError, showSuccess } from '../stores/toast.js';
   import { DB } from '../lib/db.js';
   import { serverAddressCheck, confirmPlainHttp } from '../lib/plain-http.js';
@@ -26,6 +26,7 @@
   let providers = [];            // OIDC providers array from /api/auth/status
   let passwordLoginEnabled = true;
   let optionsError = '';         // why the sign-in options couldn't be read (shown with Retry)
+  let corsProblem = '';          // the app's pages can't read this server (#48), shown under the address
   let username = '';
   let password = '';
   let showPw = false;
@@ -64,14 +65,19 @@
       confirmPlainHttp(url);
     }
     connecting = true;
+    corsProblem = '';
     try {
       await checkServer(url);
+      // The app's pages read the server too, after sign-in: a proxy that
+      // strips CORS is said here, before anyone signs in (#48).
+      await checkPagesCanRead(url);
       validatedUrl = url;
       await loadOptions();
       step = 'server-auth';
     } catch (e) {
       validatedUrl = '';
-      showError(explainSignInError(e, url));
+      if (e?.cors) corsProblem = e.message;
+      else showError(explainSignInError(e, url));
     } finally {
       connecting = false;
     }
@@ -163,6 +169,7 @@
 
   function backToChoose() {
     step = 'choose';
+    corsProblem = '';
     serverUrl = '';
     validatedUrl = '';
     providers = [];
@@ -216,11 +223,19 @@
             type="url"
             placeholder="https://cooktrace.example.com"
             bind:value={serverUrl}
+            on:input={() => corsProblem = ''}
             autocapitalize="off"
             autocorrect="off"
           />
           <p class="form-hint">{$_('native_setup_ui.server_url_hint')}</p>
         </div>
+
+        {#if corsProblem}
+          <div class="no-auth-warning" role="alert">
+            <span class="material-symbols-rounded">warning</span>
+            <div>{corsProblem}</div>
+          </div>
+        {/if}
 
         <div class="setup-form-actions">
           <button class="btn btn-ghost" on:click={backToChoose} disabled={connecting}>

@@ -243,6 +243,12 @@ Sign-On still works in the app through CookTrace's own OIDC (`OIDC_*` above),
 which can use the same provider. The same message also shows when the address
 in the app isn't the server's (a wrong subpath, for one).
 
+**A proxy that removes CORS headers (Cosmos Cloud does by default):** the
+Android app signs in, then can't read the server's answers, and says so
+("removed the headers the app needs"). Let the proxy pass CookTrace's
+`Access-Control-Allow-Origin` header, or allow `https://app.cooktrace.local`
+in its CORS settings. See [Reverse proxy](https://traceapps.github.io/docs/getting-started/reverse-proxy/#android-cors).
+
 ## Updating
 
 ```bash

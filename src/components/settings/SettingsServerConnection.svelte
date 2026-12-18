@@ -23,8 +23,8 @@
     setAuthToken, getAuthToken,
   } from '../../lib/platform.js';
   import {
-    checkServer, discoverSignIn, passwordSignIn, accountFor, explainSignInError, createSignInOptions,
-    openSsoForConnect, forgetSsoConnect, ssoConnectResult, keepSsoLogoutHint,
+    checkServer, checkPagesCanRead, discoverSignIn, passwordSignIn, accountFor, explainSignInError, createSignInOptions,
+    openSsoForConnect, forgetSsoConnect, ssoConnectResult, keepSsoLogoutHint, leaveServer,
   } from '../../lib/server-signin.js';
   import { _ } from 'svelte-i18n';
   import { showError, showSuccess } from '../../stores/toast.js';
@@ -58,9 +58,15 @@
   // Nothing is sent to a plain-http address before its warning
   // (TraceApps/nutritrace#194): while typing it isn't looked up.
   const _lookupAllowed = (url) => !isNative || ['https', 'confirmed'].includes(serverAddressCheck(url));
-  const signInOptions = createSignInOptions({
-    discover: (url) => _lookupAllowed(url) ? discoverSignIn(url) : Promise.reject(new Error('not asked yet')),
-  });
+  // The app's pages must read the server too (#48): a proxy that strips
+  // CORS is said with the options, before anyone signs in.
+  async function _discover(url) {
+    if (!_lookupAllowed(url)) throw new Error('not asked yet');
+    const found = await discoverSignIn(url);
+    await checkPagesCanRead(url);
+    return found;
+  }
+  const signInOptions = createSignInOptions({ discover: _discover });
   onDestroy(() => signInOptions.stop());
   let providers = [], passwordLoginEnabled = true, optionsState = '', optionsError = '', optionsFor = '';
   $: ({ state: optionsState, providers, passwordLoginEnabled, error: optionsError, url: optionsFor } = $signInOptions);
@@ -170,6 +176,7 @@
       // The server is there, set up, and is CookTrace (a sign-in proxy's
       // web page in the way is said plainly).
       await checkServer(url);
+      await checkPagesCanRead(url); // a proxy that strips CORS (#48)
       const body = await passwordSignIn(url, username.trim(), password);
       _pendingLogoutHint = null;
       forgetSsoConnect();
@@ -194,9 +201,10 @@
     busy = true;
     try {
       await checkServer(url);
+      await checkPagesCanRead(url); // a proxy that strips CORS (#48)
       await openSsoForConnect(url, providerId);
     } catch (e) {
-      showError(e?.webPage || e?.needsSetup || e?.unreachable ? explainSignInError(e, url) : $_('native_setup_ct.toast.cant_open_signin'));
+      showError(e?.webPage || e?.needsSetup || e?.unreachable || e?.cors ? explainSignInError(e, url) : $_('native_setup_ct.toast.cant_open_signin'));
     } finally {
       busy = false;
     }
@@ -399,26 +407,8 @@
       dangerous: true,
     });
     if (!ok) return;
-    // The data on the phone is the phone's own now (local mode), and goes
-    // to whichever account it's connected to next.
-    try {
-      const { setLocalOwner } = await import('../../lib/local-account.js');
-      await setLocalOwner();
-    } catch {}
-    // The account's settings stay with the phone too: kept per account and
-    // server, they'd otherwise vanish in local mode (lib/setting-key.js),
-    // and the first-run welcome would show as if the app were new.
-    const { settingPrefix, copySettingScope } = await import('../../lib/setting-key.js');
-    const accountScope = settingPrefix();
-    setServerUrl(null);
-    setAuthToken(null);
-    keepSsoLogoutHint(null); // this server's SSO session isn't the next one's
-    setNativeMode('local');
-    try { localStorage.removeItem('ct:cachedUser'); } catch {}
-    try {
-      copySettingScope(accountScope, settingPrefix('1'));
-      localStorage.setItem(settingPrefix('1') + 'setupComplete', 'true');
-    } catch { /* storage unavailable */ }
+    // What's on the phone is its own from now on (lib/server-signin.js).
+    await leaveServer();
     showSuccess($_('settings_server_conn.toast.disconnected_reloading'));
     setTimeout(() => window.location.reload(), 300);
   }
