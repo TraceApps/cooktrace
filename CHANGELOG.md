@@ -11,6 +11,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - **A local Open Food Facts mirror for the Pantry**, as NutriTrace has. With `OFF_LOCAL_DB` set, barcode scans and Pantry searches come from a copy of Open Food Facts on your own server: for a strict-egress or air-gapped network (`OFF_LOCAL_ONLY=1`), or to keep working when Open Food Facts is down. It keeps to the Search Country, and for the United States and Canada the country's own barcodes come first among equally good matches ([nutritrace#363](https://github.com/TraceApps/nutritrace/issues/363), thanks @kurbans). `OFF_LOCAL_COUNTRIES` keeps only some countries' products, for a file about a tenth of the size. Allergens, traces and the origin flag come from the mirror too, and **Refresh from OFF** still asks Open Food Facts itself. Settings > Food Sources > Open Food Facts shows its status, **Refresh Now** and **Auto-Refresh**. The server image is now based on Debian instead of Alpine, because DuckDB, which runs the mirror, has no Alpine build. See [the local mirror](https://traceapps.github.io/docs/cooktrace/off-mirror/).
 
+### Changed
+
+- **A smaller Docker image.** The compiler, pip and download caches used to build the server's parts no longer ship in the image, so it's about 570 MB instead of about 1,050 MB on amd64. Enhanced URL import (recipe-scrapers) is still built in.
+
 ### Fixed
 
 - **Single sign-on from the Android app works with Brave.** Brave didn't follow the server's redirect back to the app and loaded the sign-in's last step a second time, which said "Invalid or expired state", so the app never signed in. That second load now shows a page with an **Open CookTrace** button holding the same link; tapping it finishes signing in (from [nutritrace#364](https://github.com/TraceApps/nutritrace/issues/364)). Nothing changes in browsers that open the app by themselves.

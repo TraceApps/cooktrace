@@ -10,7 +10,27 @@ RUN npm install
 COPY . .
 RUN npm run build
 
-# ── Stage 2: Express server + static frontend ────────────────────────────────
+# ── Stage 2: Server dependencies ────────────────────────────────────────────
+# better-sqlite3 and the other native modules build from source when no
+# prebuilt binary fits the platform, which needs python3 and a compiler. The
+# recipe-scrapers Python lib (the "Enhanced" URL import tier, 300+
+# site-specific extractors) installs here too, under /pyroot with the same
+# /usr/local paths it has in the server image. Only the results move on:
+# the server image gets no compiler (about 250 MB), no pip and no download
+# caches. Same base as the server image, so the native modules and the Python
+# version match. --break-system-packages: Debian marks the system Python as
+# externally managed.
+FROM node:24-slim AS deps
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends python3 python3-pip build-essential \
+ && pip3 install --no-cache-dir --break-system-packages --root /pyroot 'recipe-scrapers>=14.0.0' \
+ && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+COPY server/package*.json ./
+RUN npm install --omit=dev \
+ && npm cache clean --force
+
+# ── Stage 3: Express server + static frontend ────────────────────────────────
 # node:24 follows the newest Node 24 LTS release, so every image build picks up
 # its security fixes without a Dockerfile change (24.22.1 or later carries the
 # CVE-2026-111497 fix, nutritrace#302).
@@ -20,18 +40,14 @@ RUN npm run build
 # ld-linux-*.so.2"). DuckDB ships no musl build, so the image needs glibc,
 # as NutriTrace's does. npm picks the right binding for amd64 and arm64.
 FROM node:24-slim
-# python3 + build-essential are needed by better-sqlite3's native build.
-# python3-pip + the recipe-scrapers Python lib power the "Enhanced" URL
-# import tier (300+ site-specific extractors) in the same container, no
-# sidecar: the Node scrape route shells out to it. --break-system-packages
-# is needed because Debian marks the system Python as externally managed.
+# python3 runs the recipe-scrapers bridge (server/lib/recipe-scrapers-bridge.js);
+# the lib itself comes from the deps stage.
 RUN apt-get update \
- && apt-get install -y --no-install-recommends python3 python3-pip build-essential \
- && pip3 install --no-cache-dir --break-system-packages 'recipe-scrapers>=14.0.0' \
+ && apt-get install -y --no-install-recommends python3 \
  && rm -rf /var/lib/apt/lists/*
+COPY --from=deps /pyroot/ /
 WORKDIR /app
-COPY server/package*.json ./
-RUN npm install --omit=dev
+COPY --from=deps /app/node_modules ./node_modules
 COPY server/docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 RUN chmod +x /usr/local/bin/docker-entrypoint.sh
 COPY server/ .
