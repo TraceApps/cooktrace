@@ -18,6 +18,7 @@
  */
 
 import { SYNC_FIELDS } from './sync-fields.js';
+import { serverMediaSource } from './server-media.js';
 import { COOK_FIELDS, revisionOf } from './recipe-content.js';
 
 /** Was this the server being unreachable, rather than a real answer? */
@@ -155,7 +156,7 @@ export function recipeBaseOf(recipe) {
   if (!recipe || typeof recipe !== 'object') return null;
   const out = { synced_at: typeof recipe.synced_at === 'string' ? recipe.synced_at : null };
   for (const f of RECIPE_FIELDS) out[f] = recipe[f] ?? null;
-  out.img_url = recipe.imgUrl || recipe.img_url || null;
+  out.img_url = serverMediaSource(recipe.imgUrl || recipe.img_url) || null;
   return out;
 }
 

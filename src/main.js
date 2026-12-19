@@ -19,6 +19,7 @@ import { initI18n } from './i18n/index.js';
 import { Capacitor } from '@capacitor/core';
 import { installPlainHttpGuard } from './lib/plain-http-guard.js';
 import { mediaPolicy } from './lib/plain-http.js';
+import { shareServerMediaOrigins } from './lib/server-media.js';
 import { publicRecipeToken } from './lib/platform.js';
 
 // Android app: plain http:// only to a confirmed server on your own network
@@ -32,6 +33,7 @@ if (Capacitor.isNativePlatform()) {
   csp.httpEquiv = 'Content-Security-Policy';
   csp.content = mediaPolicy();
   document.head.prepend(csp);
+  shareServerMediaOrigins();
 }
 
 // Pick browser-detected locale for first paint; the App-level subscription to

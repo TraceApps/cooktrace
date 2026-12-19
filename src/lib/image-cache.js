@@ -18,6 +18,7 @@
 import { Filesystem, Directory } from '@capacitor/filesystem';
 import { Capacitor } from '@capacitor/core';
 import { getServerUrl, getAuthToken } from './platform.js';
+import { serverMediaSource } from './server-media.js';
 
 const CACHE_DIR = 'image_cache';
 // Bump when the cache key derivation changes so existing users invalidate
@@ -173,6 +174,7 @@ export async function cacheAllImages(onProgress, { token = getAuthToken(), signa
 
   const urlPairs = []; // [{ relative, full }]
   function addUrl(imgUrl) {
+    imgUrl = serverMediaSource(imgUrl);
     if (!imgUrl) return;
     // Skip already-local + data URIs.
     if (imgUrl.includes('_capacitor_file_') || imgUrl.startsWith('data:') || imgUrl.startsWith('file:')) return;

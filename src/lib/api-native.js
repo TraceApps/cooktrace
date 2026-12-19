@@ -16,6 +16,7 @@
 
 import { getDb, LOCAL_USER_ID, dbMarkDisabledUnitsChanged } from './db-native.js';
 import { resolveAssetUrl } from './platform.js';
+import { serverMediaSource } from './server-media.js';
 import { cleanSmartFilter, matchesSmartFilter } from './smart-cookbook.js';
 import { recipeContributions, mergeIntoList, parseSources, cooksOnList, onlyListed, withoutRecipe } from './shopping-plan.js';
 import { ingredientKey } from './quantity.js';
@@ -2043,7 +2044,7 @@ function _importedToRecipePayload(r) {
   return {
     name: r.name,
     description: r.description ?? null,
-    img_url: r.imgUrl ?? r.img_url ?? null,
+    img_url: serverMediaSource(r.imgUrl ?? r.img_url ?? null),
     servings: r.servings ?? null,
     yield_text: r.yield_text ?? null,
     prep_minutes:  r.prep_minutes  ?? null,

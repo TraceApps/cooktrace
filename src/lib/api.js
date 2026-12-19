@@ -8,6 +8,7 @@
  */
 
 import { isNative, getServerUrl, getAuthToken, resolveAssetUrl, apiUrl } from './platform.js';
+import { serverMediaSource } from './server-media.js';
 import { fetchWithDeadline } from './request-deadline.js';
 
 // Build the auth-related headers a mutating request needs. Callers
@@ -163,7 +164,7 @@ const _CtApiHttp = {
   },
   _imgToApi(obj) {
     const { imgUrl, img_url, ...rest } = obj;
-    return { ...rest, img_url: imgUrl || img_url || null };
+    return { ...rest, img_url: serverMediaSource(imgUrl || img_url) || null };
   },
 
   // Recipes (Phase 1)

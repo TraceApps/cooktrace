@@ -33,6 +33,7 @@
   import { scaleQty, displayQty, displayQtyParts, parseQty } from '../lib/qty.js';
   import { convertWithinFamily, convertQty, unitFamily } from '../lib/recipe-nutrition.js';
   import { resolveAssetUrl, isNative, getServerUrl, publicRecipeUrl } from '../lib/platform.js';
+  import { serverMediaUrl, serverMediaSource } from '../lib/server-media.js';
   import { publishCooks as _publishCooks, readCooks as _readCooks, watchRecipeId } from '../lib/wear-pairing.js';
   import { portal } from '../lib/portal.js';
   import RecipeComments from '../components/recipe/RecipeComments.svelte';
@@ -890,7 +891,7 @@
   // the server in front, under a subpath, or with a query.
   const _imgKey = u => {
     if (!u) return '';
-    const s = String(u);
+    const s = String(serverMediaSource(u));
     const at = s.indexOf('/uploads/');
     if (at >= 0) return s.slice(at).split(/[?#]/)[0];
     try { return new URL(s, 'http://local').pathname; } catch { return s; }
@@ -1091,7 +1092,7 @@
     }
     // Direct media file (mp4, webm, mov, m4v)
     if (/\.(mp4|webm|mov|m4v)(\?|$)/i.test(s)) {
-      return { kind: 'video', src: s };
+      return { kind: 'video', src: serverMediaUrl(s) };
     }
     // YouTube — youtu.be/<id> or youtube.com/watch?v=<id> or /shorts/<id>
     const yt = s.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([\w-]{6,})/);
