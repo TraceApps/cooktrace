@@ -15,7 +15,7 @@
  */
 
 import { getDb, LOCAL_USER_ID, dbMarkDisabledUnitsChanged } from './db-native.js';
-import { resolveAssetUrl } from './platform.js';
+import { resolveAssetUrl, storedAssetUrl } from './platform.js';
 import { serverMediaSource } from './server-media.js';
 import { cleanSmartFilter, matchesSmartFilter } from './smart-cookbook.js';
 import { recipeContributions, mergeIntoList, parseSources, cooksOnList, onlyListed, withoutRecipe } from './shopping-plan.js';
@@ -474,8 +474,21 @@ export const CtApiNative = {
     // copy over a newer one.
     const ingredientsText = _sameIngredients(d.ingredients, existing.ingredients)
       ? existing.ingredients : _stringify(d.ingredients ?? []);
+    // The picture. d holds the stored row too, so d.img_url was always the
+    // old one and a new or removed picture from the editor (imgUrl) was
+    // lost. A save says img_url (imports, the stored row spread back) or
+    // imgUrl, the address a screen showed; one that only shows the stored
+    // picture again (a rating, a favorite, an offline copy) leaves it as it
+    // is. An import with no picture (img_url null) keeps the recipe's, as
+    // the server's Replace does.
+    let img = existing.img_url;
+    if (data && 'img_url' in data) { if (data.img_url) img = data.img_url; }
+    else if (data && 'imgUrl' in data && data.imgUrl !== resolveAssetUrl(existing.img_url)) {
+      const kept = storedAssetUrl(data.imgUrl);
+      if (kept !== null && kept !== storedAssetUrl(existing.img_url)) img = kept;
+    }
     // No picture is null, as the server keeps it: '' would read as a change.
-    const img = (d.img_url ?? d.imgUrl ?? existing.img_url) || null;
+    img = img || null;
     await _run(
       `UPDATE recipes SET
          name = ?, description = ?, img_url = ?, servings = ?,

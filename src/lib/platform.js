@@ -11,6 +11,7 @@ import { _ } from 'svelte-i18n';
 import { failed } from './messages.js';
 import { classifyServerAddress } from './local-address.js';
 import { serverMediaUrl, serverMediaSource } from './server-media.js';
+import { storedImageUrl } from './stored-image.js';
 
 /**
  * True when running inside the Capacitor native shell (Android / iOS).
@@ -165,6 +166,13 @@ export async function loadImageMap() {
 /** Update the in-memory image map (called after image cache downloads) */
 export function setImageMap(map) {
   _imageMap = map || {};
+}
+
+const _serverBase = () => getServerUrl() || localStorage.getItem('ct:lastServerUrl') || '';
+
+/** The address to keep for a picture a screen showed (lib/stored-image.js). */
+export function storedAssetUrl(shown) {
+  return storedImageUrl(shown, { imageMap: _imageMap, serverUrl: _serverBase() });
 }
 
 /**
