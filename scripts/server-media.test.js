@@ -169,7 +169,7 @@ test('wiring: start, Connect Anyway, the shared resolver and the hand-built addr
   // The app's icons come from the app, not the server.
   assert.match(platform, /BUNDLED_ASSET_PREFIXES = \['\/icons\/', '\/fonts\/'\]/);
   assert.match(platform, /if \(BUNDLED_ASSET_PREFIXES\.some\(p => path\.startsWith\(p\)\)\) return path;/);
-  assert.match(read('../src/components/settings/SettingsServerConnection.svelte'), /<img src=\{serverMediaUrl\(/);
+  assert.match(read('../src/components/settings/SettingsServerConnection.svelte'), /<img src=\{providerLogo\(/);
   // A recipe video at a plain-HTTP address.
   assert.match(read('../src/routes/RecipeView.svelte'), /return \{ kind: 'video', src: serverMediaUrl\(s\) \};/);
 });
