@@ -13,6 +13,7 @@ import * as cheerio from 'cheerio';
 import { logger } from '../logger.js';
 import { fetchChecked, serviceBase } from './ssrf-guard.js';
 import { openAIBase } from './openai-chat-params.js';
+import { contentText } from './trace-reply.js';
 import { AI_DEFAULT_MODELS, modelFor } from './ai-models.js';
 
 // Cap the HTML payload sent to the LLM. Recipes virtually never need
@@ -277,7 +278,7 @@ async function _callOpenAI(apiKey, model, systemPrompt, userText, baseUrl = 'htt
   });
   if (!res.ok) throw await _providerError('OpenAI', res);
   const data = await res.json();
-  return data.choices?.[0]?.message?.content || '';
+  return contentText(data.choices?.[0]?.message?.content);
 }
 
 async function _callGemini(apiKey, model, systemPrompt, userText) {

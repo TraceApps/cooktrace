@@ -51,12 +51,12 @@ test('keyless OpenAI-compatible endpoints now count', () => {
   assert.equal(importAiConfig({ provider: 'openai' }, {}), null, 'a cloud provider still needs a key');
 });
 
-async function sent(cfg) {
+async function sent(cfg, content = '{"name":"Tomato Soup","steps":["Simmer"]}') {
   const real = globalThis.fetch;
   let req;
   globalThis.fetch = async (url, opts) => {
     req = { url: String(url), headers: opts.headers, body: JSON.parse(opts.body) };
-    return new Response(JSON.stringify({ choices: [{ message: { content: '{"name":"Tomato Soup","steps":["Simmer"]}' } }] }), { status: 200 });
+    return new Response(JSON.stringify({ choices: [{ message: { content } }] }), { status: 200 });
   };
   try { return { recipe: await aiExtractRecipe('<h1>Soup</h1>', 'https://example.com/soup', cfg), req }; }
   finally { globalThis.fetch = real; }
@@ -73,6 +73,14 @@ test('an OpenAI-compatible endpoint is asked for one JSON answer', async () => {
   }
   const { req } = await sent({ provider: 'oai-compat', apiKey: 'k', model: 'm', baseUrl: 'http://gw:4000' });
   assert.equal(req.headers.Authorization, 'Bearer k');
+});
+
+test('a reply made of content blocks: the recipe is read from the text, not the thinking (nutritrace#372)', async () => {
+  const { recipe } = await sent({ provider: 'oai-compat', apiKey: '', model: 'm', baseUrl: 'http://gw:4000' }, [
+    { type: 'thinking', thinking: [{ type: 'text', text: 'A soup page.' }] },
+    { type: 'text', text: '{"name":"Tomato Soup","steps":["Simmer"]}' },
+  ]);
+  assert.equal(recipe.name, 'Tomato Soup');
 });
 
 // A local stand-in for an AI endpoint: answers like OpenAI, or like an

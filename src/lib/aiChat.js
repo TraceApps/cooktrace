@@ -23,7 +23,7 @@ import { _ } from 'svelte-i18n';
 import { getOpenAIChatParams, openAIBase } from './openai-chat-params.js';
 import { createToolSupportMemory, sendWithToolFallback, isToolsUnsupported } from './tool-support.js';
 import { geminiToolResponse } from './gemini-tool-response.js';
-import { REPLY_MAX_TOKENS, sendForReply, sendWithLengthFallback, stoppedShort, stoppedShortError, createRepeatGuard, toolStuckNote, TOOL_REPEATED } from './trace-reply.js';
+import { REPLY_MAX_TOKENS, sendForReply, sendWithLengthFallback, stoppedShort, stoppedShortError, contentText, createRepeatGuard, toolStuckNote, TOOL_REPEATED } from './trace-reply.js';
 
 // An import (toolsRequired) that already saved something isn't asked again
 // after an empty reply: told to always save, the model could save the same
@@ -552,7 +552,7 @@ export async function callAIProxy({ messages, systemPrompt }) {
     if (res.status === 401) throw new Error('Not signed in — sign in again to use AI features.');
     throw _inLanguage(Object.assign(new Error(data.error || `AI proxy error ${res.status}`), { code: data.code }));
   }
-  return data.text || data.content || data.message || (data.choices?.[0]?.message?.content) || '';
+  return data.text || data.content || data.message || contentText(data.choices?.[0]?.message?.content);
 }
 
 // ── Anthropic Claude (with tool use) ────────────────────────────────────────
@@ -742,14 +742,15 @@ async function _callOpenAIWithTools(apiKey, model, messages, systemPrompt, tools
 
     const choice = data.choices[0];
     const msg = choice.message;
+    const text = contentText(msg.content);
     // A server that ignores tool_choice may still ask for a tool on the last
     // round: its text, if any, is the answer.
-    if (last) return _finalAnswer(msg.content, guard.stuck);
+    if (last) return _finalAnswer(text, guard.stuck);
     if (!msg.tool_calls || msg.tool_calls.length === 0) {
-      return msg.content || '';
+      return text;
     }
     const room = _room(currentMessages, startBytes); // before the model's message (see Claude above)
-    currentMessages.push(msg);
+    currentMessages.push(Array.isArray(msg.content) ? { ...msg, content: text || null } : msg);
     for (const tc of msg.tool_calls) {
       if (onToolCall) onToolCall(tc.function.name, JSON.parse(tc.function.arguments || '{}'));
       const args = JSON.parse(tc.function.arguments || '{}');

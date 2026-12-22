@@ -5,7 +5,7 @@ import { getAiConfig } from '../ai.js';
 import { makeRateLimiter } from '../middleware/rate-limit.js';
 import { getOpenAIChatParams, openAIBase } from '../lib/openai-chat-params.js';
 import { AI_DEFAULT_MODELS, geminiModelFor, modelFor } from '../lib/ai-models.js';
-import { REPLY_MAX_TOKENS, sendForReply, stoppedShort, stoppedShortError } from '../lib/trace-reply.js';
+import { REPLY_MAX_TOKENS, sendForReply, stoppedShort, stoppedShortError, contentText } from '../lib/trace-reply.js';
 import db from '../db.js';
 
 const router = Router();
@@ -187,7 +187,7 @@ async function _callOpenAI(apiKey, model, messages, systemPrompt, baseUrl = 'htt
   if (!ok) throw new Error(data.error?.message || data.message || `OpenAI API error ${status}`);
   const short = stoppedShort('openai', data);
   if (short) throw stoppedShortError(short);
-  return data.choices[0].message.content;
+  return contentText(data.choices[0].message.content);
 }
 
 async function _callGemini(apiKey, model, messages, systemPrompt) {
