@@ -56,7 +56,7 @@ test('OpenAI given as https://api.openai.com/v1 gets OpenAI\'s own parameters', 
 
 test('every place that adds /v1 to a Base URL takes it through openAIBase', () => {
   const chat = read('../src/lib/aiChat.js');
-  assert.match(chat, /const base = openAIBase\(baseUrl\);/);
+  assert.match(chat, /const base = relay \? baseUrl : openAIBase\(baseUrl\);/);
   assert.doesNotMatch(chat, /baseUrl\.replace\(\/\\\/\+\$\/, ''\)/);
   const server = read('../server/routes/ai.js');
   assert.match(server, /const baseUrl {2}= openAIBase\(cfg\.ai_base_url\);/);
@@ -124,9 +124,11 @@ test('a provider the browser can\'t read says what to check, not "Failed to fetc
 
 test('direct provider requests go through fetchProvider', () => {
   const chat = read('../src/lib/aiChat.js');
-  for (const call of ["fetchProvider('https://api.anthropic.com/v1/messages'", 'fetchProvider(`${baseUrl}/v1/chat/completions`', 'const r = await fetchProvider(url, {']) {
+  // Each provider sends through _post, which without the relay is fetchProvider.
+  for (const call of ["_post(cb?.relay, 'https://api.anthropic.com/v1/messages'", '_post(cb?.relay, `${baseUrl}/v1/chat/completions`', '_post(cb?.relay, url, {']) {
     assert.ok(chat.includes(call), call);
   }
+  assert.match(chat, /async function _post\(relay, url, headers, body\) \{\s*if \(!relay\) \{\s*const res = await fetchProvider\(url, /);
   // The only plain fetches left: fetchProvider's own, and the app's server.
   const rest = chat.replace(/export async function fetchProvider[\s\S]*?\n\}\n/, '');
   for (const m of rest.matchAll(/await fetch\(([^,]+),/g)) assert.match(m[1], /^apiUrl\(/, m[0]);

@@ -1694,6 +1694,7 @@
       "pick_image":              "Pick an image file."
     },
     "tools_unsupported":         "This model can't use tools: it can answer, but it can't look up or change your recipes and pantry. Pick a model with tool support in Settings.",
+    "tools_unsupported_server":  "This model can't use tools: it can answer, but it can't look up or change your recipes and pantry. Your admin can set a model with tool support.",
     "tools_unsupported_routed":  "The model that answered can't use tools, so nothing was looked up or changed.",
     "tools_unsupported_import":  "This model can't use tools, so it can't import recipes. Pick a model with tool support in Settings."
   },

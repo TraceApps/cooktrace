@@ -13,7 +13,7 @@
   import { NtApi } from '../lib/api.js';
   import { recipeBaseOf } from '../lib/offline-edits.js';
   import { showError, showSuccess, showInfo } from '../stores/toast.js';
-  import { pageBanners, bannerStyle, aiEnabled, aiKeyVerified, recipesSort, mixSharedIntoRecipes } from '../stores/settings.js';
+  import { pageBanners, bannerStyle, aiEnabled, aiKeyVerified, recipesSort, mixSharedIntoRecipes, envLocks } from '../stores/settings.js';
   import ActionSheet from '../components/ui/ActionSheet.svelte';
   import PlanCookDialog from '../components/diary/PlanCookDialog.svelte';
   import ImportFromFileDialog from '../components/recipe/ImportFromFileDialog.svelte';
@@ -61,16 +61,10 @@
     { label: $_('recipes_ui.import_json_html'), icon: 'content_paste',      value: 'paste' },
   ];
 
-  // Track whether the AI provider is env-locked. Photo import is
-  // disabled in that mode because the server proxy doesn't relay
-  // tool calls (no way to land a created recipe).
-  let aiEnvLocked = false;
-  onMount(async () => {
-    try {
-      const res = await fetch('/api/app-config', { credentials: 'include' });
-      if (res.ok) { const d = await res.json(); aiEnvLocked = !!d?.envLocks?.ai; }
-    } catch {}
-  });
+  // Whether the server sets the AI (the envLocks store App.svelte fills
+  // from /env-locks; /api/app-config, read here before, never said, #117).
+  // The imports' AI help stays off in that mode: it runs on your own key.
+  $: aiEnvLocked = !!$envLocks.ai;
 
   let fileImportOpen = false;
   let cookbookImportOpen = false;

@@ -504,20 +504,31 @@ export async function fetchProvider(url, init) {
   }
 }
 
-export async function callAI({ provider, apiKey, model, messages, systemPrompt, tools, onToolCall, onToolResult, onToolsUnsupported, toolsRequired = false, baseUrl }) {
+/**
+ * `relay: true` sends each request through /api/ai/relay, for installs where
+ * Trace is set by environment variables: pass the server's provider and
+ * model. Tools still run here, on the device, like with a personal key (#117).
+ */
+export async function callAI({ provider, apiKey, model, messages, systemPrompt, tools, onToolCall, onToolResult, onToolsUnsupported, toolsRequired = false, baseUrl, relay = false }) {
   // 'custom' is the legacy CookTrace name for the same OpenAI-compatible
   // path that NutriTrace calls 'oai-compat'. Both are accepted.
-  if (!apiKey && provider !== 'custom' && provider !== 'oai-compat') {
+  if (!relay && !apiKey && provider !== 'custom' && provider !== 'oai-compat') {
     throw new Error('No API key configured. Add one in Settings → Trace Assistant.');
   }
-  const cb = { onToolCall, onToolResult, onToolsUnsupported, toolsRequired };
+  const cb = { onToolCall, onToolResult, onToolsUnsupported, toolsRequired, relay };
+  if (relay) {
+    // The server adds the key and the address, and picks the model.
+    apiKey = apiKey || 'relay';
+    baseUrl = baseUrl || 'relay';
+    model = model || AI_DEFAULT_MODELS[provider] || 'relay';
+  }
   switch (provider) {
     case 'claude':     return _callClaudeWithTools(apiKey, model, messages, systemPrompt, tools, cb);
     case 'openai':     return _callOpenAIWithTools(apiKey, renamedModel(model), messages, systemPrompt, tools, cb, 'https://api.openai.com');
     case 'gemini':     return _callGeminiWithTools(apiKey, model, messages, systemPrompt, tools, cb);
     case 'oai-compat':
     case 'custom': {
-      const base = openAIBase(baseUrl);
+      const base = relay ? baseUrl : openAIBase(baseUrl);
       if (!base)  throw new Error('OpenAI-compatible provider needs a Base URL. Set one in Settings → Trace.');
       if (!model) throw new Error('OpenAI-compatible provider needs a model name. Set one in Settings → Trace.');
       return _callOpenAIWithTools(apiKey || 'no-key', model, messages, systemPrompt, tools, cb, base);
@@ -526,8 +537,36 @@ export async function callAI({ provider, apiKey, model, messages, systemPrompt, 
   }
 }
 
-/** Server-proxy fallback for env-locked installs. Text-only — tools
- *  aren't relayed because the server can't execute client-side. */
+/** Thrown when the server has no /api/ai/relay (one from before #117). */
+export const RELAY_MISSING = 'trace_relay_missing';
+
+/** POST a provider request, directly or through the server relay (#117). */
+async function _post(relay, url, headers, body) {
+  if (!relay) {
+    const res = await fetchProvider(url, { method: 'POST', headers, body: JSON.stringify(body) });
+    return { ok: res.ok, status: res.status, data: await res.json() };
+  }
+  const { apiUrl, isNative, getServerUrl, getAuthToken } = await import('./platform.js');
+  const h = { 'Content-Type': 'application/json' };
+  if (isNative && getServerUrl()) {
+    const token = getAuthToken();
+    if (token) h.Authorization = `Bearer ${token}`;
+  } else {
+    const csrf = typeof localStorage !== 'undefined' ? localStorage.getItem('ct:csrf') : null;
+    if (csrf) h['X-CSRF-Token'] = csrf;
+  }
+  const res = await fetch(apiUrl('/api/ai/relay'), { method: 'POST', credentials: 'include', headers: h, body: JSON.stringify({ body }) });
+  // A server from before the relay: the caller asks the old way (Trace.svelte).
+  if (res.status === 404) throw Object.assign(new Error('This server has no Trace relay.'), { code: RELAY_MISSING });
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 401) return { ok: false, status: 401, data: { error: { message: 'Not signed in. Sign in again to use Trace.' } } };
+  // The server's own refusals (too many requests, too large) say it as a string.
+  if (typeof data?.error === 'string') data.error = { message: data.error };
+  return { ok: res.ok, status: res.status, data };
+}
+
+/** One-shot text requests for env-locked installs (Test, label scans): no
+ *  tools. Trace's chat goes through the relay instead (_post, #117). */
 export async function callAIProxy({ messages, systemPrompt }) {
   const { apiUrl, isNative, getServerUrl, getAuthToken } = await import('./platform.js');
   const headers = { 'Content-Type': 'application/json' };
@@ -630,19 +669,12 @@ async function _callClaudeWithTools(apiKey, model, messages, systemPrompt, tools
     if (last && claudeTools.length) body.tool_choice = { type: 'none' };
     // A model that can't write that many is asked again as before, and an
     // empty reply once more (trace-reply.js).
-    const res = await _sendForReply('claude', body, async (b) => {
-      const r = await fetchProvider('https://api.anthropic.com/v1/messages', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-api-key': apiKey,
-          'anthropic-version': '2023-06-01',
-          'anthropic-dangerous-direct-browser-access': 'true',
-        },
-        body: JSON.stringify(b),
-      });
-      return { ok: r.ok, status: r.status, data: await r.json() };
-    }, cb, round);
+    const res = await _sendForReply('claude', body, (b) => _post(cb?.relay, 'https://api.anthropic.com/v1/messages', {
+      'Content-Type': 'application/json',
+      'x-api-key': apiKey,
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true',
+    }, b), cb, round);
     const data = res.data;
     if (!res.ok) throw new Error(data.error?.message || `Claude API error ${res.status}`);
     const short = stoppedShort('claude', data);
@@ -710,14 +742,7 @@ async function _callOpenAIWithTools(apiKey, model, messages, systemPrompt, tools
     if (apiKey && apiKey !== 'no-key') headers['Authorization'] = `Bearer ${apiKey}`;
     // A server that won't take the longer reply is asked again as before,
     // and an empty reply once more (trace-reply.js).
-    const send = (body) => _sendForReply('openai', body, async (b) => {
-      const res = await fetchProvider(`${baseUrl}/v1/chat/completions`, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify(b),
-      });
-      return { ok: res.ok, status: res.status, data: await res.json() };
-    }, cb, round);
+    const send = (body) => _sendForReply('openai', body, (b) => _post(cb?.relay, `${baseUrl}/v1/chat/completions`, headers, b), cb, round);
     // A model that can't use tools gets the request again without them,
     // unless the caller can't do without them.
     const sendOnce = async () => (toolsRequired
@@ -734,7 +759,9 @@ async function _callOpenAIWithTools(apiKey, model, messages, systemPrompt, tools
       if (toolsRequired && isToolsUnsupported(status, data)) onToolsUnsupported?.();
       throw new Error(data.error?.message || `AI API error ${status}`);
     }
-    if (toolsDropped) onToolsUnsupported?.({ routed: toolsRouted });
+    // Through the relay the server may already have asked without tools
+    // (it says so with trace_tools_unsupported).
+    if (toolsDropped || data.trace_tools_unsupported) onToolsUnsupported?.({ routed: toolsRouted || !!data.trace_tools_routed });
     // Cut off, a rewrite would be half a recipe and a tool call half its arguments.
     const short = stoppedShort('openai', data);
     // Out of rounds, nothing at all is said as before (_finalAnswer), after it was asked for once more.
@@ -815,14 +842,7 @@ async function _callGeminiWithTools(apiKey, model, messages, systemPrompt, tools
     if (geminiTools) body.tools = geminiTools;
     if (last && geminiTools) body.toolConfig = { functionCallingConfig: { mode: 'NONE' } };
     // An empty reply is asked for once more (trace-reply.js).
-    const sent = await _sendForReply('gemini', body, async (b) => {
-      const r = await fetchProvider(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(b),
-      });
-      return { ok: r.ok, status: r.status, data: await r.json() };
-    }, cb, round);
+    const sent = await _sendForReply('gemini', body, (b) => _post(cb?.relay, url, { 'Content-Type': 'application/json' }, b), cb, round);
     const data = sent.data;
     if (!sent.ok) throw new Error(data.error?.message || `Gemini API error ${sent.status}`);
     const short = stoppedShort('gemini', data);

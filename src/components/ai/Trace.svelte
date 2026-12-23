@@ -50,7 +50,7 @@
   import { NtApi } from '../../lib/api.js';
   import { isNative } from '../../lib/platform.js';
   import { onBackInView } from '../../lib/sync-refresh.js';
-  import { callAI, callAIProxy, TOOLS, TOOL_SKIPPED, setToolHandler, AI_DEFAULT_MODELS } from '../../lib/aiChat.js';
+  import { callAI, callAIProxy, RELAY_MISSING, TOOLS, TOOL_SKIPPED, setToolHandler, AI_DEFAULT_MODELS } from '../../lib/aiChat.js';
 
   import { foldText } from '../../lib/search-text.js';
   import { listRecipes, readRecipes, summariseRecipe as _summariseRecipe, fullRecipe as _fullRecipe } from '../../lib/trace-recipes.js';
@@ -764,10 +764,12 @@ To act, call the tool. Never write a tool call or tool syntax into your reply as
     const steps = [];
 
     try {
-      const provider = $aiProvider;
-      const apiKey = $aiApiKey;
-      const model = $aiModel || AI_DEFAULT_MODELS[provider] || '';
-      const baseUrl = $aiBaseUrl;
+      // Trace set by environment variables: the server's provider and model,
+      // each request through /api/ai/relay, and the tools still run here (#117).
+      const provider = aiEnvLocked ? ($envLocks.ai_provider || 'claude') : $aiProvider;
+      const apiKey = aiEnvLocked ? '' : $aiApiKey;
+      const model = aiEnvLocked ? ($envLocks.ai_model || AI_DEFAULT_MODELS[provider] || '') : ($aiModel || AI_DEFAULT_MODELS[provider] || '');
+      const baseUrl = aiEnvLocked ? '' : $aiBaseUrl;
       const apiMessages = forModel(messages).map(m => ({ role: m.role, content: m.content })).slice(-20);
       // Inline the image into the last user message in the provider's format.
       if (attachedImage) {
@@ -779,19 +781,23 @@ To act, call the tool. Never write a tool call or tool syntax into your reply as
       // gateway picked a model for this request that can't, another may.
       let toolsNote = null;
       const onToolsUnsupported = ({ routed } = {}) => {
-        toolsNote = routed ? 'trace_ai_ct.tools_unsupported_routed' : 'trace_ai_ct.tools_unsupported';
+        toolsNote = routed ? 'trace_ai_ct.tools_unsupported_routed'
+          : aiEnvLocked ? 'trace_ai_ct.tools_unsupported_server' : 'trace_ai_ct.tools_unsupported';
       };
-      const reply = aiEnvLocked
-        ? await callAIProxy({ messages: apiMessages, systemPrompt: _systemPrompt(smartLog) })
-        : await callAI({
-            provider, apiKey, model, baseUrl,
-            messages: apiMessages,
-            systemPrompt: _systemPrompt(smartLog),
-            tools: TOOLS,
-            onToolCall: (toolName) => { toolStatus = $_('trace_ui.calling_tool', { values: { tool: toolName.replace(/_/g, ' ') } }); },
-            onToolResult: (toolName, result) => { if (!_notRun(result)) steps.push(stepFrom(toolName, result)); },
-            onToolsUnsupported,
-          });
+      const reply = await callAI({
+        provider, apiKey, model, baseUrl, relay: aiEnvLocked,
+        messages: apiMessages,
+        systemPrompt: _systemPrompt(smartLog),
+        tools: TOOLS,
+        onToolCall: (toolName) => { toolStatus = $_('trace_ui.calling_tool', { values: { tool: toolName.replace(/_/g, ' ') } }); },
+        onToolResult: (toolName, result) => { if (!_notRun(result)) steps.push(stepFrom(toolName, result)); },
+        onToolsUnsupported,
+      }).catch(e => {
+        // The Android app on a server from before the relay: asked the old
+        // way, which answers without tools, as it did before.
+        if (e?.code !== RELAY_MISSING) throw e;
+        return callAIProxy({ messages: apiMessages, systemPrompt: _systemPrompt(smartLog) });
+      });
       // No words: said as an error, never shown or saved as a blank answer
       // (TraceApps/nutritrace#286).
       if (!String(reply ?? '').trim()) throw new Error($_('trace_reply.stopped_empty'));

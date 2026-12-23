@@ -115,6 +115,9 @@ for (const path of ['/api/recipes', '/api/cook-diary', '/api/pantry', '/api/cook
 // MCP's set_recipe_image takes a photo as base64 (up to 12 MB of image,
 // about 16 MB of text).
 router.use('/api/mcp', express.json({ limit: '18mb' }));
+// Trace's relay carries a photo attached to a message, as the provider takes
+// it (#117).
+router.use('/api/ai/relay', express.json({ limit: '12mb' }));
 router.use(express.json({ limit: '1mb' }));
 router.use(cookieParser());
 
