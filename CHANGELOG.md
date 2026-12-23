@@ -10,6 +10,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Fixed
 
 - **The Android app stays clear of the status and navigation bars, and of the keyboard.** On Android 15 or later with an older Android System WebView, the top of each screen sat under the clock and battery icons, the bottom under the navigation bar, and the keyboard covered the field being typed in. The keyboard plugin was undoing the part of the app that keeps clear of them.
+- **The clock and battery icons stay readable in the Android app.** When the phone switched between light and dark with the app open, or the app was set to the other theme, they were black on dark or white on light until the app restarted. They now follow the theme the app is showing.
 
 ---
 

@@ -1,4 +1,5 @@
 <script>
+  import { darkBars } from '../lib/bar-theme.js';
   import { failed } from '../lib/messages.js';
   import { closeOnBack } from '../lib/back-stack.js';
   import { push } from 'svelte-spa-router';
@@ -2032,7 +2033,7 @@
 <svelte:window on:keydown={onLightboxKey} />
 {#if lightboxIndex >= 0 && lightboxPhotos[lightboxIndex]}
   <!-- svelte-ignore a11y-click-events-have-key-events a11y-no-static-element-interactions -->
-  <div use:portal class="lb-backdrop" on:click={closeLightbox} use:closeOnBack={closeLightbox}
+  <div use:portal class="lb-backdrop" use:darkBars on:click={closeLightbox} use:closeOnBack={closeLightbox}
     in:fade={{ duration: 160 }} out:fade={{ duration: 120 }}>
     <button class="lb-close" on:click|stopPropagation={closeLightbox} aria-label={$_('common.close')} title={$_('recipe_view_ui.close_esc')}>
       <span class="material-symbols-rounded">close</span>

@@ -1,4 +1,5 @@
 <script>
+  import { darkBars } from '../lib/bar-theme.js';
   import { failed } from '../lib/messages.js';
   import { closeOnBack } from '../lib/back-stack.js';
   import { onSyncChanges, syncTouched, newestRead } from '../lib/sync-refresh.js';
@@ -1038,7 +1039,7 @@
      chevrons. Mirrors NutriTrace's diary photo viewer. -->
 {#if lightboxEntry && lightboxPhoto}
   <!-- svelte-ignore a11y-click-events-have-key-events a11y-no-static-element-interactions -->
-  <div class="lightbox-backdrop" on:click|self={closeLightbox} use:closeOnBack={closeLightbox} transition:fade={{ duration: 160 }}>
+  <div class="lightbox-backdrop" use:darkBars on:click|self={closeLightbox} use:closeOnBack={closeLightbox} transition:fade={{ duration: 160 }}>
     <div class="lightbox" on:click|stopPropagation>
       <button class="lightbox-close btn-icon" on:click={closeLightbox} aria-label={$_('common.close')}>
         <span class="material-symbols-rounded">close</span>
