@@ -7,6 +7,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **The Android app stays clear of the status and navigation bars, and of the keyboard.** On Android 15 or later with an older Android System WebView, the top of each screen sat under the clock and battery icons, the bottom under the navigation bar, and the keyboard covered the field being typed in. The keyboard plugin was undoing the part of the app that keeps clear of them.
+
 ---
 
 ## [1.5.0-dev04] - 2026-12-23 (pre-release)
