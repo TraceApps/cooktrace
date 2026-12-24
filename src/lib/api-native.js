@@ -1160,7 +1160,8 @@ export const CtApiNative = {
     const top = (await _query(
       `SELECT cd.recipe_id, r.name, COUNT(*) AS n
          FROM cook_diary cd LEFT JOIN recipes r ON r.id = cd.recipe_id
-        ${where} AND date >= date('now','-29 days') AND cd.recipe_id IS NOT NULL
+        WHERE cd.user_id = ? AND cd.deleted_at IS NULL AND cd.kind = 'cooked'
+          AND cd.date >= date('now','-29 days') AND cd.recipe_id IS NOT NULL
         GROUP BY cd.recipe_id ORDER BY n DESC, r.name COLLATE NOCASE ASC LIMIT 1`,
       [LOCAL_USER_ID]
     ))[0];
