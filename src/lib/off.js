@@ -215,7 +215,7 @@ export function luceneEscape(s) {
 export function offSearchUrl(q, { page = 1, country = null, lang = 'en' } = {}) {
   const escaped = luceneEscape(q);
   const qWithFilter = country ? `${escaped} +${OFF_COUNTRY_FIELD}:"${country}"` : escaped;
-  return `https://search.openfoodfacts.org/search?q=${encodeURIComponent(qWithFilter)}&json=1&page_size=20&page=${page}&langs=${encodeURIComponent(offSearchLangs(lang))}`;
+  return `https://search.openfoodfacts.org/search?q=${encodeURIComponent(qWithFilter)}&page_size=20&page=${page}&langs=${encodeURIComponent(offSearchLangs(lang))}`;
 }
 
 /** Whether a refused search is worth sending again without its country:

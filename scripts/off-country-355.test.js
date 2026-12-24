@@ -131,3 +131,8 @@ test('the Pantry settles each source and names the one that failed', () => {
   assert.match(en.off_country_dropped, /Search Country/);
   assert.match(en.usda_key_refused, /API key/);
 });
+
+test('the search sends only what Open Food Facts takes: it refuses the rest (422)', () => {
+  const sent = [...new URL(offSearchUrl('hummus', { country: 'en:brazil', lang: 'pt', page: 2 })).searchParams.keys()];
+  assert.deepEqual(sent.sort(), ['langs', 'page', 'page_size', 'q']);
+});
