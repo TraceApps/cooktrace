@@ -14,7 +14,7 @@
 -->
 <script>
   import { _, locale } from 'svelte-i18n';
-  import { createEventDispatcher } from 'svelte';
+  import { createEventDispatcher, onMount } from 'svelte';
 
   /** Array of { date: 'YYYY-MM-DD', count: number } */
   export let data = [];
@@ -22,6 +22,10 @@
   export let weeks = 52;
 
   const dispatch = createEventDispatcher();
+
+  // Where the year is wider than the card it opens on today, not a year ago.
+  let scroller;
+  onMount(() => { scroller.scrollLeft = scroller.scrollWidth; });
 
   // Look up the count for any date in O(1).
   $: countMap = (() => {
@@ -125,7 +129,7 @@
     </div>
   </header>
 
-  <div class="hm-scroll">
+  <div class="hm-scroll" bind:this={scroller}>
     <div class="hm-layout" style="--cols: {weeks + 1}">
       <!-- Month labels along the top -->
       <div class="hm-months">
