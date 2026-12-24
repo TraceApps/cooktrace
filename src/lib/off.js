@@ -15,6 +15,7 @@
  *     CapacitorHttp which bypasses the WebView's CORS and reaches
  *     openfoodfacts.org directly.
  */
+import { askWithBrands, offBrandName } from './off-brands.js';
 import { apiUrl, isNative, getServerUrl, getAuthToken, resolveAssetUrl } from './platform.js';
 import { shareWithOff, OffShareError } from './off-contribute.js';
 import { deriveSodiumSalt } from './nutriments.js';
@@ -142,11 +143,11 @@ async function _extFetch(url, { live = false } = {}) {
   if (isNative && !getServerUrl()) {
     // Through lib/native-http.js: plain http:// only to a confirmed local server.
     const { NativeHttp } = await import('./native-http.js');
-    const res = await NativeHttp.get({
-      url,
+    const res = await askWithBrands(url, u => NativeHttp.get({
+      url: u,
       headers: { 'Accept': 'application/json' },
       responseType: 'json',
-    });
+    }));
     return _wrapCapacitor(res);
   }
   return fetch(apiUrl('/api/proxy?url=' + encodeURIComponent(url) + (live ? '&live=1' : '')));
@@ -479,7 +480,7 @@ function _mapOFFProduct(p) {
 
   return {
     name:         (p.product_name || '').trim(),
-    brand:        (Array.isArray(p.brands) ? (p.brands[0] || '') : (p.brands || '').split(',')[0] || '').trim(),
+    brand:        offBrandName(p.brands),
     barcode:      p.code || p._id || p.id || '',
     serving_size: 100,
     serving_unit: 'g',

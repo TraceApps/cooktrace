@@ -9,6 +9,7 @@
  * nutrients taxonomy.
  */
 import { test } from 'node:test';
+import { offBrandName } from '../src/lib/off-brands.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { NUTRIMENTS, deriveSodiumSalt } from '../src/lib/nutriments.js';
@@ -76,8 +77,8 @@ function mapOff(nutriments) {
   const src = read('../src/lib/off.js');
   const a = src.indexOf('function _num(');
   const b = src.indexOf('\n}\n', src.indexOf('function _mapOFFProduct(')) + 3;
-  const make = new Function('deriveSodiumSalt', 'cleanCodes', `${src.slice(a, b)}\nreturn _mapOFFProduct;`);
-  return make(deriveSodiumSalt, cleanCodes)({ code: '1', product_name: 'Test', nutriments });
+  const make = new Function('deriveSodiumSalt', 'cleanCodes', 'offBrandName', `${src.slice(a, b)}\nreturn _mapOFFProduct;`);
+  return make(deriveSodiumSalt, cleanCodes, offBrandName)({ code: '1', product_name: 'Test', nutriments });
 }
 
 test('Open Food Facts values arrive in our units', () => {

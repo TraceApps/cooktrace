@@ -8,6 +8,7 @@
  * and server-connected native, but local-mode native goes direct via
  * CapacitorHttp (no server to proxy through).
  */
+import { namesBrand } from './off-brands.js';
 import { apiUrl, isNative, getServerUrl } from './platform.js';
 import { deriveSodiumSalt } from './nutriments.js';
 
@@ -31,12 +32,13 @@ const _USDA_TYPE_PRIORITY = {
 // server-side relevance is text-match based and doesn't consider tier
 // quality, so a search for "chicken" returns dozens of branded chicken
 // products before the one curated Foundation entry.
-function _rankUSDAResults(items) {
+// Within that, Branded products of a brand the search names come first of all
+// ("silk almond milk"): somebody asking for a brand wants that product.
+function _rankUSDAResults(items, query = '') {
   if (!Array.isArray(items) || items.length < 2) return items;
+  const tier = (f) => f.dataType === 'Branded' && namesBrand(query, f.brand) ? 0 : _USDA_TYPE_PRIORITY[f.dataType] || 99;
   return items.slice().sort((a, b) => {
-    const aP = _USDA_TYPE_PRIORITY[a.dataType] || 99;
-    const bP = _USDA_TYPE_PRIORITY[b.dataType] || 99;
-    return aP - bP;
+    return tier(a) - tier(b);
   });
 }
 
@@ -130,6 +132,13 @@ const _USDA_NUTRIENT_MAP = {
 export const USDA_ENERGY_IDS = [1008, 2048, 2047];
 export const USDA_KJ_ID = 1062;
 
+// The brand on the package ("Silk"), not the company that owns it ("Danone US
+// LLC"), which is only shown when USDA has nothing else.
+function _brand(item) {
+  const owner = String(item.brandOwner || '').trim();
+  return String(item.brandName || '').trim() || (/^no brand owner/i.test(owner) ? '' : owner);
+}
+
 // FoodData Central gives every nutrient per 100 g (or 100 ml), for every data
 // type: the search's `value` and the detail's `amount`, Branded included. For
 // Branded foods USDA works them out from the label's per-serving numbers, and
@@ -181,7 +190,7 @@ export function mapUsdaFood(item) {
 
   return {
     name:         (item.description || '').trim(),
-    brand:        (item.brandOwner || item.brandName || '').trim(),
+    brand:        _brand(item),
     barcode:      item.gtinUpc || (item.fdcId ? 'fdcId_' + item.fdcId : ''),
     serving_size: 100,
     serving_unit: unit,
@@ -207,7 +216,7 @@ export async function searchByName(query, page = 1, apiKey) {
     if (!res.ok) throw Object.assign(new Error(`USDA answered ${res.status}`), { status: res.status });
     const data = await res.json();
     const items = (data.foods || []).map(f => mapUsdaFood(f)).filter(f => f.name);
-    return _rankUSDAResults(items);
+    return _rankUSDAResults(items, q);
   } catch (e) {
     console.warn('[usda] search failed:', e);
     throw e;

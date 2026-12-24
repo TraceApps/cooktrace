@@ -55,6 +55,8 @@ COPY --from=build /app/dist ./dist
 # The local Open Food Facts mirror ranks a country's own barcodes with the
 # app's own table; its import climbs out of /app/lib to /src/lib.
 COPY src/lib/gs1-country.js /src/lib/gs1-country.js
+# Brands in Open Food Facts searches, shared with the app.
+COPY src/lib/off-brands.js /src/lib/off-brands.js
 # Also ship the root package.json so the server can read APP_VERSION
 # from it at runtime. The `COPY server/package*.json ./` step above
 # put the SERVER package.json at /app/package.json; overwriting it
