@@ -203,13 +203,14 @@ function _extractMeta(lines) {
 }
 
 function _parseMinutes(s) {
-  // Handles "1 hour 30 minutes", "45 min", "1.5 hr", "90", etc.
+  // Handles "1 hour 30 minutes", "45 min", "1.5 hr", "1 ч 30 мин", "45 минут", "90", etc.
   const str = String(s).toLowerCase();
-  const hourMatch = str.match(/(\d+(?:\.\d+)?)\s*(?:hours?|hrs?|h)\b/);
-  const minMatch  = str.match(/(\d+(?:\.\d+)?)\s*(?:minutes?|mins?|m)\b/);
+  const hourMatch = str.match(/(\d+(?:[.,]\d+)?)\s*(?:hours?|hrs?|h|час(?:а|ов)?|ч)(?![\p{L}])/u);
+  const minMatch  = str.match(/(\d+(?:[.,]\d+)?)\s*(?:minutes?|mins?|m|минут[ауы]?|мин)(?![\p{L}])/u);
+  const num = x => parseFloat(x.replace(',', '.'));
   let total = 0;
-  if (hourMatch) total += Math.round(parseFloat(hourMatch[1]) * 60);
-  if (minMatch)  total += Math.round(parseFloat(minMatch[1]));
+  if (hourMatch) total += Math.round(num(hourMatch[1]) * 60);
+  if (minMatch)  total += Math.round(num(minMatch[1]));
   if (!hourMatch && !minMatch) {
     // Bare number: assume minutes.
     const bare = str.match(/(\d+)/);
