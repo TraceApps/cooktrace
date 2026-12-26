@@ -209,7 +209,12 @@ object Kitchen {
                 from = at + 1
                 continue
             }
-            from = m.range.last + 1
+            val end = m.range.last + 1
+            from = end
+            // Russian "ч. л." / "ч.л." is a teaspoon, not an hour: "1 ч. л. соли"
+            // must not offer a one-hour timer.
+            if (m.value.trimEnd().endsWith("ч", ignoreCase = true) &&
+                TSP_AFTER.containsMatchIn(plain.substring(end))) continue
             val seconds = w.seconds(m.value.lowercase())
             if (seconds in 1..86_400) out.add(text.substring(at, m.range.last + 1) to seconds)
         }
@@ -217,6 +222,7 @@ object Kitchen {
     }
 
     private val BEFORE = Regex("""[\p{L}\p{N}.,/]""")
+    private val TSP_AFTER = Regex("""^\s*\.?\s*[лЛ]""")
 
     private val words: TimeWords by lazy {
         val raw = Kitchen::class.java.getResourceAsStream("/time-words.json")

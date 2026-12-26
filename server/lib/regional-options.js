@@ -6,7 +6,7 @@
  * Kept in server/lib because the server image has no src/.
  */
 export const REGIONAL_OPTIONS = {
-  language:          { env: 'DEFAULT_LANGUAGE',            values: ['en', 'es', 'fr', 'it', 'sv'] },
+  language:          { env: 'DEFAULT_LANGUAGE',            values: ['en', 'es', 'fr', 'it', 'sv', 'ru'] },
   measurementSystem: { env: 'DEFAULT_MEASUREMENT_SYSTEM',  values: ['metric', 'imperial'] },
   energyUnit:        { env: 'DEFAULT_ENERGY_UNIT',         values: ['kcal', 'kJ'] },
   dateFormat:        { env: 'DEFAULT_DATE_FORMAT',         values: ['ISO', 'US', 'EU', 'natural'] },

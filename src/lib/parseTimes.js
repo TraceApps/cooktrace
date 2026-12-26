@@ -121,6 +121,11 @@ export function findTimes(text) {
       PATTERN.lastIndex = m.index + 1;
       continue;
     }
+    // Russian "ч. л." / "ч.л." is a teaspoon, not an hour: "1 ч. л. соли"
+    // must not offer a one-hour timer.
+    if (/ч$/iu.test(m[0]) && /^\s*\.?\s*л/iu.test(text.slice(m.index + m[0].length))) {
+      continue;
+    }
     const sec = _seconds(m[0]);
     if (sec > 0 && sec <= 24 * 3600) out.push({ start: m.index, end: m.index + m[0].length, text: m[0], durationSec: sec });
   }

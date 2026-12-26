@@ -904,9 +904,12 @@ function _parseMinutes(s) {
   // ISO 8601 PT*H*M*S
   const iso = str.match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/i);
   if (iso) return (parseInt(iso[1] || '0', 10) * 60) + parseInt(iso[2] || '0', 10);
-  const m = str.match(/(\d+)\s*(h|hr|hour)/i);
-  const mm = str.match(/(\d+)\s*(m|min)/i);
-  if (m || mm) return (m ? parseInt(m[1], 10) * 60 : 0) + (mm ? parseInt(mm[1], 10) : 0);
+  const m = str.match(/(\d+(?:[.,]\d+)?)\s*(?:hours?|hrs?|h|час(?:а|ов)?|ч)(?![\p{L}])/iu);
+  const mm = str.match(/(\d+(?:[.,]\d+)?)\s*(?:minutes?|mins?|m|минут[ауы]?|мин)(?![\p{L}])/iu);
+  if (m || mm) {
+    const num = x => parseFloat(x.replace(',', '.'));
+    return Math.round((m ? num(m[1]) * 60 : 0) + (mm ? num(mm[1]) : 0));
+  }
   const num = str.match(/(\d+)/);
   return num ? parseInt(num[1], 10) : null;
 }
