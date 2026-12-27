@@ -9,10 +9,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Added
 
-- **Russian in the language picker and throughout the interface.** Pick Русский in Settings > Regional & Units, or it follows your browser or phone.
+- **All of CookTrace in Russian** ([#126](https://github.com/TraceApps/cooktrace/pull/126), by @pshakhmin). Pick Русский in Settings > Regional & Units, or it follows your browser or phone.
 
 ### Fixed
 
+- **A pinch or a dash counts toward a recipe's nutrition** ([#113](https://github.com/TraceApps/cooktrace/issues/113), thanks @Neliel999). Recompute From Pantry left them out and offered Set N g/cup, which didn't help. Once the pantry item has a density, a pinch counts as 1/16 tsp and a dash as 1/8. On the label's serving weight, each pinch or dash had counted as a whole pantry serving (often 100 g). The shopping list still keeps them apart from teaspoons.
+- **Saving a recalculated nutrition says how many ingredients counted.** It always said 0 of 0.
+- **"1.5 hours" imports as 90 minutes**, not 300, and "1h30" as 90, not 60.
 - **A teaspoon in a Russian recipe is not an hour timer.** "1 ч. л. соли" no longer offers a one-hour timer on the recipe page or the watch. Russian recipe times such as `1 ч 30 мин` and `1,5 часа` also import as written instead of as one minute.
 - **Searching for a brand and a product finds it on Open Food Facts.** "silk unsweetened almond milk" found nothing, and "great value whole milk" only a mozzarella, because Open Food Facts looks for all the words in the product's name and keeps the brand apart. The Pantry now looks for the brand too.
 - **Brands read properly in search results.** Open Food Facts ones showed as "xx:great-value" instead of "Great Value", and USDA ones named the company ("Danone US LLC") instead of the brand ("Silk"). A USDA search that names a brand also lists that brand's products first.

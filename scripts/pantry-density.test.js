@@ -9,7 +9,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import test from 'node:test';
-import { computeRecipeNutrition } from '../src/lib/recipe-nutrition.js';
+import { computeRecipeNutrition, computeRecipeMass } from '../src/lib/recipe-nutrition.js';
+import { amountKey, sumAmounts, unitFamily } from '../src/lib/quantity.js';
 
 const read = p => readFileSync(new URL(p, import.meta.url), 'utf8');
 
@@ -37,6 +38,40 @@ test('a plain unit mismatch is not called a missing density', () => {
   const pantry = [{ id: 9, name: 'Eggs', serving_size: 1, serving_unit: 'each', nutrition: { calories: 70 } }];
   const r = computeRecipeNutrition([{ items: [{ name: 'eggs', qty: '100', unit: 'g', pantry_item_id: 9 }] }], new Map([[9, pantry[0]]]));
   if (r.skipped.length) assert.equal(r.skipped[0].needs_density, false);
+});
+
+test('a pinch or a dash counts once its item has a density (#113)', () => {
+  const flour = { id: 1, serving_size: 100, serving_unit: 'g', nutrition: { calories: 364 } };
+  const salt = { id: 2, serving_size: 100, serving_unit: 'g', nutrition: { sodium: 38700 } };
+  const pantry = new Map([[1, flour], [2, salt]]);
+  const ingredients = unit => [{ items: [
+    { name: 'flour', qty: '200', unit: 'g', pantry_item_id: 1 },
+    { name: 'salt', qty: '1', unit, pantry_item_id: 2 },
+  ] }];
+  const none = computeRecipeNutrition(ingredients('pinch'), pantry);
+  assert.equal(none.used, 1);
+  assert.equal(none.skipped[0].needs_density, true, 'the density is what it needs, so the button for it helps');
+  // Without one it adds no weight; it was a whole 100 g serving.
+  assert.deepEqual(computeRecipeMass({ servings: 1, ingredients: ingredients('pinch') }, pantry), { perServingG: 200, exactG: 200, complete: true });
+  salt.g_per_cup = 273;
+  const pinch = computeRecipeNutrition(ingredients('pinches'), pantry);
+  const dash = computeRecipeNutrition(ingredients('dash'), pantry);
+  assert.equal(pinch.used, 2);
+  assert.ok(Math.abs(pinch.nutrition.sodium - 137.6) < 0.5, String(pinch.nutrition.sodium));
+  assert.ok(Math.abs(dash.nutrition.sodium - 275.1) < 0.5, String(dash.nutrition.sodium));
+  assert.equal(computeRecipeMass({ servings: 1, ingredients: ingredients('dash') }, pantry).perServingG, 201);
+});
+
+test('a pinch stays a count unit for the shopping list (#113)', () => {
+  assert.equal(unitFamily('pinch'), 'count');
+  assert.notEqual(amountKey('pinch'), amountKey('tsp'));
+  assert.deepEqual(sumAmounts([{ qty: 1, unit: 'pinch' }, { qty: 2, unit: 'pinch' }]), { qty: 3, unit: 'pinch' });
+});
+
+test("a recipe's Set density button shows only when a density is what's missing", () => {
+  const view = read('../src/routes/RecipeView.svelte');
+  assert.match(view, /row\.pantry_id && row\.needs_density && row\.suggested_density/);
+  assert.doesNotMatch(view, /recomputeResult = null;\s*showSuccess\([^\n]*recomputeResult/, 'the counts are read before they are cleared');
 });
 
 test('the pantry sheet sets, looks up and saves the density', () => {

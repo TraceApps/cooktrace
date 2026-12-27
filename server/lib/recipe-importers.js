@@ -904,8 +904,10 @@ function _parseMinutes(s) {
   // ISO 8601 PT*H*M*S
   const iso = str.match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/i);
   if (iso) return (parseInt(iso[1] || '0', 10) * 60) + parseInt(iso[2] || '0', 10);
-  const m = str.match(/(\d+(?:[.,]\d+)?)\s*(?:hours?|hrs?|h|час(?:а|ов)?|ч)(?![\p{L}])/iu);
-  const mm = str.match(/(\d+(?:[.,]\d+)?)\s*(?:minutes?|mins?|m|минут[ауы]?|мин)(?![\p{L}])/iu);
+  // By their first letters, so every language's words count: hour, hora,
+  // heure, час; min, minutos, Minuten, минут. "1h30" has no word for the 30.
+  const m = str.match(/(\d+(?:[.,]\d+)?)\s*[hч]/i);
+  const mm = str.match(/(\d+(?:[.,]\d+)?)\s*(?:m|мин)/i) || str.match(/\dh(\d{1,2})$/i);
   if (m || mm) {
     const num = x => parseFloat(x.replace(',', '.'));
     return Math.round((m ? num(m[1]) * 60 : 0) + (mm ? num(mm[1]) : 0));

@@ -222,7 +222,7 @@ object Kitchen {
     }
 
     private val BEFORE = Regex("""[\p{L}\p{N}.,/]""")
-    private val TSP_AFTER = Regex("""^\s*\.?\s*[лЛ]""")
+    private val TSP_AFTER = Regex("""^\s*\.?\s*(?:лож|[лЛ](?!\p{L}))""")
 
     private val words: TimeWords by lazy {
         val raw = Kitchen::class.java.getResourceAsStream("/time-words.json")

@@ -122,8 +122,8 @@ export function findTimes(text) {
       continue;
     }
     // Russian "ч. л." / "ч.л." is a teaspoon, not an hour: "1 ч. л. соли"
-    // must not offer a one-hour timer.
-    if (/ч$/iu.test(m[0]) && /^\s*\.?\s*л/iu.test(text.slice(m.index + m[0].length))) {
+    // must not offer a one-hour timer. "Варить 1 ч. Лук..." still does.
+    if (/ч$/iu.test(m[0]) && /^\s*\.?\s*(?:лож|[лЛ](?!\p{L}))/u.test(text.slice(m.index + m[0].length))) {
       continue;
     }
     const sec = _seconds(m[0]);

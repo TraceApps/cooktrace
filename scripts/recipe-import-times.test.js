@@ -1,10 +1,13 @@
 /**
  * Recipe prep/cook/rest/total times in Russian words ("1 ч 30 мин",
  * "45 минут", "1,5 часа") must import as written, not read as 1 minute
- * because only the first number was taken.
+ * because only the first number was taken. The words of the other languages
+ * keep working: every time below goes through both importers and the parser
+ * for pasted text.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { parseRecipeText } from '../server/lib/heuristic-recipe-parser.js';
 import { importRecipeFromText } from '../server/lib/recipe-importers.js';
 
@@ -41,3 +44,20 @@ test('Russian times parse in an imported JSON recipe', () => {
   assert.equal(r.cook_minutes, 45);
   assert.equal(r.total_minutes, 90);
 });
+
+const TIMES = {
+  '1 hour 30 minutes': 90, '45 min': 45, '1h 30m': 90, '1h30': 90, '1h': 60, '90': 90,
+  '1.5 hours': 90, '1 hora 30 minutos': 90, '2 horas': 120, '1 heure 30 minutes': 90,
+  '2 heures': 120, '45 Minuten': 45, '45 minuti': 45, '30 minuter': 30,
+  '1 ч 30 мин': 90, '1,5 часа': 90, '45 минут': 45, '1 минута': 1,
+};
+
+for (const file of ['../server/lib/recipe-importers.js', '../src/lib/recipe-importers-client.js', '../server/lib/heuristic-recipe-parser.js']) {
+  test(`times in every language, ${file.slice(3)}`, () => {
+    const src = readFileSync(new URL(file, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+    const at = src.indexOf('function _parseMinutes(s) {');
+    assert.ok(at > 0);
+    const parse = new Function('return ' + src.slice(at, src.indexOf('\n}\n', at) + 2))();
+    for (const [text, minutes] of Object.entries(TIMES)) assert.equal(parse(text), minutes, text);
+  });
+}

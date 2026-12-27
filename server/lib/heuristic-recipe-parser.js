@@ -205,8 +205,10 @@ function _extractMeta(lines) {
 function _parseMinutes(s) {
   // Handles "1 hour 30 minutes", "45 min", "1.5 hr", "1 ч 30 мин", "45 минут", "90", etc.
   const str = String(s).toLowerCase();
-  const hourMatch = str.match(/(\d+(?:[.,]\d+)?)\s*(?:hours?|hrs?|h|час(?:а|ов)?|ч)(?![\p{L}])/u);
-  const minMatch  = str.match(/(\d+(?:[.,]\d+)?)\s*(?:minutes?|mins?|m|минут[ауы]?|мин)(?![\p{L}])/u);
+  // By their first letters, so every language's words count: hora, heure,
+  // minutos, Minuten. "1h30" has no word for the 30.
+  const hourMatch = str.match(/(\d+(?:[.,]\d+)?)\s*[hч]/);
+  const minMatch  = str.match(/(\d+(?:[.,]\d+)?)\s*(?:m|мин)/) || str.trim().match(/\dh(\d{1,2})$/);
   const num = x => parseFloat(x.replace(',', '.'));
   let total = 0;
   if (hourMatch) total += Math.round(num(hourMatch[1]) * 60);
