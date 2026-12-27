@@ -7,6 +7,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+---
+
+## [1.5.0-dev07] - 2026-12-27 (pre-release)
+
 ### Changed
 
 - **Current AI models in Trace.** The model list has Claude Sonnet 5.6, Opus 5.6 and Fable 5.2. OpenAI shuts GPT-4o and GPT-4o mini down on January 14, 2027, so they're off the list, and one you chose earlier is sent as GPT-6 Luna, the replacement OpenAI names.
