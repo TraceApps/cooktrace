@@ -7,6 +7,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+---
+
+## [1.5.0-dev06] - 2026-12-27 (pre-release)
+
 ### Fixed
 
 - **The Android app without a server can restore its own backups.** It made backups that no screen could open. Settings > Backup & Restore now has Export Backup ZIP and Restore From ZIP on the phone: everything comes back, pictures and settings too, and a restore that can't finish changes nothing.
