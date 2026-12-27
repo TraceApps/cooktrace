@@ -11,6 +11,7 @@
  * batch; the MCP lists page.
  */
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import http from 'node:http';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -42,7 +43,7 @@ test.after(() => { if (dir) rmSync(dir, { recursive: true, force: true }); });
 // ignores it and asks for a tool anyway, with no text. Each call asks for
 // another page, as a model going through a library does, unless a test plans
 // the calls itself (`plan`, TraceApps/nutritrace#287).
-let stopAfter = Infinity, rejectChoice = false, rejectStatus = 400, ignoreChoice = false, multi = 1, argPad = '', plan = null;
+let stopAfter = Infinity, rejectChoice = false, rejectStatus = 400, ignoreChoice = false, multi = 1, argPad = '', plan = null, thinking = false;
 const callOf = (n, k) => (plan ? plan(n, k) : { name: 'get_recipes', args: { offset: n * 100 + k, ...(argPad ? { pad: argPad } : {}) } });
 const seen = [];
 const toolRounds = (b, path) => (path.startsWith('/claude')
@@ -64,9 +65,16 @@ const endpoint = http.createServer((req, res) => {
     const n = toolRounds(b, req.url);
     let out;
     if (req.url.startsWith('/claude')) {
+      // As newer Claude models: a thought sent back is refused when the
+      // system prompt, the tools or a message before it changed.
+      const signed = (upTo) => createHash('sha256').update(JSON.stringify([b.system, b.tools, b.messages.slice(0, upTo)])).digest('hex');
+      if (b.messages.some((m, i) => Array.isArray(m.content) && m.content.some((c) => c.type === 'thinking' && c.signature !== signed(i)))) {
+        return res.writeHead(400, { 'Content-Type': 'application/json' }).end(JSON.stringify({ error: { message: 'thinking block is bound to a different conversation' } }));
+      }
+      const thought = thinking ? [{ type: 'thinking', thinking: '', signature: signed(b.messages.length) }] : [];
       out = b.tool_choice?.type === 'none' || n >= stopAfter
         ? { content: [{ type: 'text', text: `answer after ${n}` }], stop_reason: 'end_turn' }
-        : { content: Array.from({ length: multi }, (_, k) => { const c = callOf(n, k); return { type: 'tool_use', id: `t${n}_${k}`, name: c.name, input: c.args }; }), stop_reason: 'tool_use' };
+        : { content: [...thought, ...Array.from({ length: multi }, (_, k) => { const c = callOf(n, k); return { type: 'tool_use', id: `t${n}_${k}`, name: c.name, input: c.args }; })], stop_reason: 'tool_use' };
     } else if (req.url.startsWith('/gemini')) {
       out = b.toolConfig?.functionCallingConfig?.mode === 'NONE' || n >= stopAfter
         ? { candidates: [{ content: { parts: [{ text: `answer after ${n}` }] }, finishReason: 'STOP' }] }
@@ -95,13 +103,15 @@ const client = await import('../src/lib/aiChat.js');
 let calls = 0, toolResult = [];
 client.setToolHandler(async () => { calls++; return toolResult; });
 const TOOLS = [client.TOOLS.find((t) => t.name === 'get_recipes')];
-const fresh = (o = {}) => { seen.length = 0; calls = 0; stopAfter = o.stopAfter ?? Infinity; rejectChoice = !!o.rejectChoice; rejectStatus = o.rejectStatus ?? 400; ignoreChoice = !!o.ignoreChoice; toolResult = o.toolResult ?? []; multi = o.multi ?? 1; argPad = o.argPad ?? ''; plan = o.plan ?? null; };
+const fresh = (o = {}) => { seen.length = 0; calls = 0; stopAfter = o.stopAfter ?? Infinity; rejectChoice = !!o.rejectChoice; rejectStatus = o.rejectStatus ?? 400; ignoreChoice = !!o.ignoreChoice; toolResult = o.toolResult ?? []; multi = o.multi ?? 1; argPad = o.argPad ?? ''; plan = o.plan ?? null; thinking = !!o.thinking; };
 const ask = (provider, extra = {}) => client.callAI({
   provider, apiKey: 'k', model: provider === 'custom' ? 'local' : undefined, baseUrl: provider === 'custom' ? ENDPOINT : undefined,
   messages: [{ role: 'user', content: 'Which of my recipes use cilantro?' }], systemPrompt: 'You are Trace.', tools: TOOLS, ...extra,
 });
 const PROVIDERS = ['custom', 'claude', 'gemini'];
-const systemOf = (provider, body) => (provider === 'custom' ? body.messages[0].content : provider === 'claude' ? body.system : body.systemInstruction.parts[0].text);
+// Claude is told at the end of the last message, the others in the system prompt.
+const claudeNote = (b) => { const c = b.messages.at(-1).content; return Array.isArray(c) && c.at(-1).type === 'text' ? `\n\n${c.at(-1).text}` : ''; };
+const systemOf = (provider, body) => (provider === 'custom' ? body.messages[0].content : provider === 'claude' ? body.system + claudeNote(body) : body.systemInstruction.parts[0].text);
 
 test('12 rounds of tool calls: a scan that needs 8 finishes', async () => {
   for (const provider of PROVIDERS) {
@@ -132,6 +142,15 @@ test('out of rounds, a last request with the tools off answers from what was fou
     if (provider === 'claude') assert.equal(last.messages.at(-1).content[0].type, 'tool_result');
     if (provider === 'gemini') assert.ok(last.contents.at(-1).parts[0].functionResponse);
   }
+});
+
+test('Claude models that check their own thinking: a question that runs out of rounds is still answered', async () => {
+  fresh({ thinking: true });
+  assert.equal(await ask('claude'), 'answer after 12');
+  assert.equal(seen.length, 13);
+  assert.ok(seen.every((s) => s.body.system === 'You are Trace.'), 'the system prompt never changes');
+  assert.equal(seen[12].body.messages.filter((m) => m.role === 'assistant' && m.content[0].type === 'thinking').length, 12, 'every thought goes back');
+  assert.deepEqual(seen[12].body.messages.at(-1).content.map((c) => c.type), ['tool_result', 'text'], 'the note comes after the results');
 });
 
 test('a server that refuses tool_choice is asked once more without it; one that ignores it still gets an answer said', async () => {

@@ -178,6 +178,12 @@ export function relayRequest(cfg, body) {
     return { url: `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cfg.model)}:generateContent?key=${encodeURIComponent(cfg.apiKey || '')}`, headers: { 'Content-Type': 'application/json' }, body: out };
   }
   out.model = cfg.model;
+  // An app from before a model was renamed builds the request for the old
+  // one: what the model asked for needs with tools is added here.
+  if (cfg.provider === 'openai' && out.tools?.length) {
+    const { reasoning_effort } = getOpenAIChatParams({ baseUrl: 'https://api.openai.com', model: cfg.model, hasTools: true });
+    if (reasoning_effort) out.reasoning_effort = reasoning_effort;
+  }
   // The relay passes back one JSON reply, never a stream (TraceApps/nutritrace#258).
   out.stream = false;
   const base = cfg.provider === 'openai' ? 'https://api.openai.com' : String(cfg.baseUrl || '').replace(/\/+$/, '');

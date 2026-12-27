@@ -116,7 +116,7 @@ test("the reporter's setup (OpenAI, gpt-4o-mini, set by environment variables): 
   for (const v of seen.vendor) {
     assert.equal(v.url, 'https://api.openai.com/v1/chat/completions');
     assert.equal(v.headers.Authorization, 'Bearer sk-server-key');
-    assert.equal(v.body.model, 'gpt-4o-mini');
+    assert.equal(v.body.model, 'gpt-6-luna', 'the replacement OpenAI names');
     assert.equal(v.body.stream, false);
     assert.equal(v.body.tools.length, client.TOOLS.length, 'every tool goes with the request');
   }
@@ -169,6 +169,16 @@ test('the relay forwards only what the provider takes, with the server\'s model 
   assert.equal(c.body.model, 'claude-haiku-5-5');
   assert.equal(c.body.metadata, undefined);
   assert.equal(c.headers['x-api-key'], 'k');
+});
+
+test('an app that names the model before a rename still gets lookups: the relay adds what the new one needs', (t) => {
+  if (!ai) { t.skip('better-sqlite3 is not built for this Node'); return; }
+  const tools = [{ type: 'function', function: { name: 'x', parameters: { type: 'object', properties: {} } } }];
+  const relay = (cfg, body = {}) => ai.relayRequest({ apiKey: 'k', ...cfg }, { messages: [], tools, ...body }).body;
+  assert.equal(relay({ provider: 'openai', model: 'gpt-6-luna' }).reasoning_effort, 'none');
+  assert.equal(relay({ provider: 'openai', model: 'gpt-6-luna' }, { tools: [] }).reasoning_effort, undefined, 'only with tools');
+  assert.equal(relay({ provider: 'openai', model: 'some-other' }).reasoning_effort, undefined);
+  assert.equal(relay({ provider: 'oai-compat', model: 'gpt-6-luna', baseUrl: 'http://ollama.example:11434' }).reasoning_effort, undefined, 'own servers are left alone');
 });
 
 test('a server without a key says so, instead of a reply that pretends', async (t) => {
