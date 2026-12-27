@@ -15,8 +15,7 @@ import './styles/forms.css';
 import './styles/fold.css';
 import './lib/bar-theme.js';
 import { DB } from './lib/db.js';
-import { waitLocale } from 'svelte-i18n';
-import { initI18n } from './i18n/index.js';
+import { initI18n, textsReady } from './i18n/index.js';
 import { Capacitor } from '@capacitor/core';
 import { installPlainHttpGuard } from './lib/plain-http-guard.js';
 import { mediaPolicy } from './lib/plain-http.js';
@@ -58,8 +57,7 @@ window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', fol
 // in front of it, so nobody without an account could open a shared link.
 const publicToken = publicRecipeToken();
 if (publicToken) {
-  // The locale files load on demand, and the page has no app to wait for them.
-  Promise.all([import('./routes/PublicRecipePage.svelte'), waitLocale()]).then(([{ default: PublicRecipePage }]) => {
+  Promise.all([import('./routes/PublicRecipePage.svelte'), textsReady()]).then(([{ default: PublicRecipePage }]) => {
     new PublicRecipePage({ target: document.getElementById('app'), props: { token: publicToken } });
   });
 } else {
@@ -100,7 +98,7 @@ function boot() {
       }
       // Loaded here rather than at the top so a public recipe link never pulls
       // in the app, whose stores start fetching account data as they load.
-      const { default: App } = await import('./App.svelte');
+      const [{ default: App }] = await Promise.all([import('./App.svelte'), textsReady()]);
       new App({ target: document.getElementById('app') });
     })
     .catch(err => {

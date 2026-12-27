@@ -1,4 +1,4 @@
-import { register, init, getLocaleFromNavigator } from 'svelte-i18n';
+import { addMessages, register, init, getLocaleFromNavigator, locale, waitLocale } from 'svelte-i18n';
 
 // Languages with a dedicated locale file. As contributors add translations,
 // register them here and add an entry to AVAILABLE_LOCALES so the language
@@ -28,6 +28,22 @@ export function initI18n(initialLocale) {
     // that isn't fully translated yet.
     warnOnMissingMessages: !!import.meta.env.DEV,
   });
+}
+
+/**
+ * Resolves once the texts are in, and never rejects: a page drawn before that
+ * shows their names (routes.diary.title). A language file that can't load
+ * falls back to English, and none holds the page up for longer than `ms`.
+ */
+export function textsReady(ms = 5000) {
+  const loaded = waitLocale()
+    .catch(async () => {
+      // Loaded here: svelte-i18n takes English as in while it's still on its way.
+      addMessages('en', (await import('./en.json')).default);
+      await locale.set('en');
+    })
+    .catch(() => { /* no texts at all: the page still opens */ });
+  return Promise.race([loaded, new Promise((resolve) => setTimeout(resolve, ms))]);
 }
 
 /**

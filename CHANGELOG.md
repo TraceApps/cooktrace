@@ -7,6 +7,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **The app no longer flashes the internal names of its texts while it opens**, such as `routes.diary.title` for Diary.
+- **A shared recipe link opens even when its language file can't load.** The page stayed blank; now it's in English.
+
 ---
 
 ## [1.5.0-dev06] - 2026-12-27 (pre-release)
