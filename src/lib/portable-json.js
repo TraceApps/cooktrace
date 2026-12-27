@@ -29,13 +29,20 @@ export async function buildExport() {
   const settings = _settings(DB.getAllSettings());
   // Only what an import takes: no public links, nobody else's ids.
   const clean = tables => Object.fromEntries(Object.entries(tables).map(([t, rows]) => [t, exportedRows(t, rows)]));
-  if (!_local()) {
-    const data = await NtApi.exportData();
+  let data = null;
+  // A connected phone's own copy, when it has changes the server doesn't,
+  // or the server can't be reached.
+  const connected = isNative && !!getServerUrl();
+  const ahead = connected && await (await import('./db-native.js')).dbCountUnsynced();
+  if (!_local() && !ahead) {
+    try { data = await NtApi.exportData(); } catch (e) { if (!connected || e.status) throw e; }
+  }
+  if (data) {
     return { format: data.format, version: data.version, exportedAt: data.exportedAt, ...clean(exportTables(data)), settings };
   }
   const { exportLocalSnapshot } = await import('./local-backup.js');
-  const data = await exportLocalSnapshot();
-  return { ...data, version: 2, tables: clean(exportTables(data)), settings };
+  const copy = await exportLocalSnapshot();
+  return { ...copy, tables: clean(exportTables(copy)), settings };
 }
 
 // A file's settings. The Android app's own files before version 2 hold them

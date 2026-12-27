@@ -93,7 +93,9 @@ router.put('/bulk', wrap((req, res) => {
 // DELETE /api/settings — clear all settings for the current user
 router.delete('/', wrap((req, res) => {
   if (userMgmtActive() && req.user) {
-    db.prepare(`UPDATE user_settings SET deleted_at = datetime('now'), updated_at = datetime('now') WHERE user_id = ?`).run(req.user.id);
+    // The value goes too: the row only stays to tell the phones, and what
+    // reads one setting (reminders, push, NutriTrace) would go on using it.
+    db.prepare(`UPDATE user_settings SET value = NULL, deleted_at = datetime('now'), updated_at = datetime('now') WHERE user_id = ?`).run(req.user.id);
   }
   res.json({ ok: true });
 }));

@@ -7,6 +7,23 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **The Android app without a server can restore its own backups.** It made backups that no screen could open. Settings > Backup & Restore now has Export Backup ZIP and Restore From ZIP on the phone: everything comes back, pictures and settings too, and a restore that can't finish changes nothing.
+- **The Android app's files reach Documents on Android 10.** It couldn't write there, so scheduled backups were never saved. Android asks once for access to files.
+- **Backups made on the phone no longer hold keys or passwords.** AI and food search keys, passwords and notification tokens are left out of the file; a restore keeps the ones already on the phone.
+- **Restore refuses a backup that isn't CookTrace's.** Uploading another Trace app's backup, or one made on the phone, emptied the server and replaced its accounts. A restore that fails now leaves everything as it was, and one with rows it couldn't bring back says how many.
+- **Full Backup holds your pictures and files on a server without `UPLOADS_PATH` set.** It looked in the wrong folder and left them out without saying so. The setup in the README sets it, and those backups were fine. If yours doesn't, make a new backup after updating.
+- **Sign-in providers come back from an older Full Backup.** They were left out without a word.
+- **Clear All Data clears everything it names.** Cookbooks, comments, recipe history and chats stayed behind, on a server and on the phone, and on a server without accounts too. So did the pictures on the phone. It now asks with a list of what goes and what stays.
+- **Clear All Settings stops reminders for good.** The server kept using the cleared notification settings.
+- **Settings search finds every setting by its name**, in the language the app is in. Most, such as Full Name or Session Duration, were found only under other words, or not at all, and opening one now scrolls to it.
+- **Export JSON on a connected phone includes changes not sent yet**, and works while the server can't be reached.
+
+### Security
+
+- **Usernames and email addresses are always shown as plain text** on the Forgot Password, Reset Password and Accept Invite pages. One written as HTML could change the page.
+
 ---
 
 ## [1.5.0-dev05] - 2026-12-27 (pre-release)

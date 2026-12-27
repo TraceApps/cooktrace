@@ -81,13 +81,14 @@ async function _runAutoBackup() {
   _running = true;
   try {
     const { exportLocalZip } = await import('./local-backup.js');
-    const blob = await exportLocalZip();
+    const { blob, missing } = await exportLocalZip();
     const { localFileStamp } = await import('./file-stamp.js');
     const filename = `${AUTO_PREFIX}${localFileStamp()}.zip`;
     await _writeBackupFile(filename, blob);
     await _pruneAutoBackups(parseInt(localBackupRetention.get(), 10) || 7);
     localBackupLastRun.set(new Date().toISOString());
-    localBackupLastError.set('');
+    // Pictures it couldn't read: the page says how many (SettingsBackup).
+    localBackupLastError.set(missing ? `pictures:${missing}` : '');
     console.log(`[local-backup] auto-backup saved: ${filename}`);
   } catch (e) {
     const msg = e?.message || String(e);

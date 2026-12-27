@@ -92,6 +92,9 @@ const DB = (() => {
     });
   }
 
+  // Without an account the prefix is 'wl_', which every account's starts with too.
+  const _own = (k, prefix) => k.startsWith(prefix) && !(prefix === 'wl_' && /^wl_u\d+(@[^_]*)?_/.test(k));
+
   return {
     async init() {
       if (_db) return _db;
@@ -148,7 +151,7 @@ const DB = (() => {
       const s = {};
       for (let i = 0; i < localStorage.length; i++) {
         const k = localStorage.key(i);
-        if (k && k.startsWith(prefix)) {
+        if (k && _own(k, prefix)) {
           const bare = k.slice(prefix.length);
           try { s[bare] = JSON.parse(localStorage.getItem(k)); }
           catch(e) { s[bare] = localStorage.getItem(k); }
@@ -158,6 +161,16 @@ const DB = (() => {
     },
     removeSetting(key) {
       localStorage.removeItem(this._settingKey(key));
+    },
+    /** Every setting of this account, and only this one. */
+    clearSettings() {
+      const prefix = settingPrefix();
+      const keys = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && _own(k, prefix)) keys.push(k);
+      }
+      keys.forEach(k => localStorage.removeItem(k));
     },
     /** Move every setting from one user-prefix to another. Used when
      *  enable/disable user-management toggles change the key prefix. */
@@ -183,22 +196,6 @@ const DB = (() => {
         localStorage.removeItem(fromKey);
       }
       return moved;
-    },
-
-    // ── Backup / restore ────────────────────────────────────────────────────
-    async clearAll() {
-      await Promise.all([
-        this.clear('recipes'),
-        this.clear('pantry'),
-        this.clear('cookDiary'),
-        this.clear('shoppingList'),
-      ]);
-      const keys = [];
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i);
-        if (k && k.startsWith('wl_')) keys.push(k);
-      }
-      keys.forEach(k => localStorage.removeItem(k));
     },
   };
 })();

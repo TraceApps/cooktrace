@@ -232,6 +232,79 @@ test('a backup from before these restores, every row of it', { skip }, async () 
   assert.equal(S.sql((d) => d.prepare('SELECT COUNT(*) AS n FROM api_tokens').get().n), 0);
 });
 
+// Upload a ZIP of these files as a backup; the answer, whatever it is.
+async function uploadZip(files, damage = () => {}) {
+  const zip = new (serverRequire('adm-zip'))();
+  for (const [name, content] of Object.entries(files)) zip.addFile(name, Buffer.from(typeof content === 'string' ? content : JSON.stringify(content)));
+  for (const e of zip.getEntries()) if (e.entryName.startsWith('images/')) e.header.method = 0; // stored as is
+  const buf = zip.toBuffer();
+  damage(buf);
+  const form = new FormData();
+  form.append('backup', new Blob([buf], { type: 'application/zip' }), 'backup.zip');
+  const r = await fetch(S.base + '/api/full-backup/upload-restore', { method: 'POST', headers: { Authorization: `Bearer ${S.tok.admin}` }, body: form });
+  return { status: r.status, data: await r.json() };
+}
+const COUNTED = ['users', 'user_settings', 'recipes', 'pantry_items', 'cook_diary', 'shopping_list', 'cookbooks', 'recipe_categories', 'recipe_revisions'];
+const counts = () => S.sql((d) => Object.fromEntries(COUNTED.map((t) => [t, d.prepare(`SELECT COUNT(*) AS n FROM ${t}`).get().n])));
+
+test("another app's backup, or the phone's own, is refused and changes nothing", { skip }, async () => {
+  S.sql((d) => d.prepare(`INSERT INTO recipes (user_id, name) VALUES (?, 'Mine')`).run(S.ids.cook));
+  const before = counts();
+  const others = [
+    { version: '1.5.0', users: [{ id: 1, username: 'other', password_hash: 'x', role: 'admin', created_at: '2026-01-01 00:00:00' }], user_settings: [], app_config: [], workouts: [], exercises: [] },
+    { format: 'cooktrace-local-snapshot', version: 2, tables: { recipes: [] } },
+    { hello: 1 },
+  ];
+  for (const other of others) {
+    const r = await uploadZip({ 'database.json': other });
+    assert.deepEqual(counts(), before, 'nothing changed');
+    assert.equal(r.status, 400, JSON.stringify(r.data));
+  }
+  assert.equal((await uploadZip({ 'notes.txt': 'hi' })).status, 400);
+  assert.deepEqual(counts(), before);
+});
+
+test('a restore that fails half way leaves everything as it was', { skip }, async () => {
+  const filename = await S.backup();
+  const data = JSON.parse(new (serverRequire('adm-zip'))(join(S.dir, 'backups', filename)).readAsText('database.json'));
+  S.sql((d) => d.prepare(`INSERT INTO recipes (user_id, name) VALUES (?, 'Still Here')`).run(S.ids.cook));
+  const before = counts();
+  const same = () => { assert.deepEqual(counts(), before); assert.ok(S.sql((d) => d.prepare(`SELECT 1 FROM recipes WHERE name = 'Still Here'`).get())); };
+  // A value no column can hold.
+  assert.equal((await uploadZip({ 'database.json': { ...data, shopping_list: [{ id: 1, user_id: S.ids.cook, name: { not: 'text' } }] } })).status, 500);
+  same();
+  // A picture damaged on the way: its bytes no longer match their checksum.
+  const damaged = await uploadZip({ 'database.json': data, 'images/a.png': 'PICTURE-BYTES' }, (buf) => { buf[buf.indexOf('PICTURE-BYTES')] ^= 1; });
+  assert.equal(damaged.status, 500, JSON.stringify(damaged.data));
+  same();
+});
+
+test('restoring twice gives the same rows, and says when some did not fit', { skip }, async () => {
+  const filename = await S.backup();
+  const first = await S.restore(filename);
+  const once = counts();
+  assert.equal(first.leftOut, 0);
+  assert.equal((await S.restore(filename)).leftOut, 0);
+  assert.deepEqual(counts(), once);
+  const data = JSON.parse(new (serverRequire('adm-zip'))(join(S.dir, 'backups', filename)).readAsText('database.json'));
+  const r = await uploadZip({ 'database.json': { ...data, recipe_categories: [...data.recipe_categories, { id: 9001, user_id: S.ids.cook, name: 'Twin', slug: 'twin' }, { id: 9001, user_id: S.ids.cook, name: 'Twin', slug: 'twin' }] } });
+  assert.deepEqual(r, { status: 200, data: { ok: true, leftOut: 1 } });
+  // One whose account is missing goes too, and doesn't stop the rest.
+  const lost = await uploadZip({ 'database.json': { ...data, recipe_categories: [...data.recipe_categories, { id: 9002, user_id: 987654, name: 'Lost', slug: 'lost' }] } });
+  assert.deepEqual(lost, { status: 200, data: { ok: true, leftOut: 1 } });
+  assert.deepEqual(counts(), once);
+});
+
+test('a sign-in provider from an older backup comes back', { skip }, async () => {
+  const filename = await S.backup();
+  const data = JSON.parse(new (serverRequire('adm-zip'))(join(S.dir, 'backups', filename)).readAsText('database.json'));
+  const provider = { id: 5, issuer_url: 'https://id.example.com', client_id: 'cooktrace', client_secret: 'x' };
+  const r = await uploadZip({ 'database.json': { ...data, oidc_providers: [provider], user_oidc_links: [{ id: 1, user_id: S.ids.cook, oidc_provider_id: 5, oidc_sub: 'sub-1' }] } });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  assert.equal(S.sql((d) => d.prepare('SELECT issuer_url FROM oidc_providers WHERE id = 5').get()?.issuer_url), 'https://id.example.com');
+  assert.equal(S.sql((d) => d.prepare('SELECT COUNT(*) AS n FROM user_oidc_links').get().n), 1);
+});
+
 // Every table is in the backup, so one added later can't go missing from a
 // restore without this failing (columns come back by the table's own
 // list, _bulkRestoreSchemaDriven). Short-lived or server-kept ones aren't.

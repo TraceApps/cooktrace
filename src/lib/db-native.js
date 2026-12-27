@@ -1571,6 +1571,35 @@ export async function dbCountUnsynced() {
 // so the next sync fills it from the account now signed in. One-time
 // markers, this install's id and the server's clock in sync_meta stay.
 const _ACCOUNT_TABLES = [...SYNC_TABLES, 'recipe_cookbook_links', 'disabled_units', 'user_settings', 'sync_deletes', 'sync_echoes', 'sync_log'];
+/** Several statements ({ statement, values }) as one: all of them, or (one
+ *  that fails, a full phone) none. */
+export async function dbExec(statements) {
+  if (!statements.length) return;
+  await (await getDb()).executeSet(statements);
+}
+
+// What Settings > Clear All Data takes away (server/routes/data.js clears
+// the same): what the person made, not how the app is set up (settings,
+// categories and units stay).
+const _CONTENT_TABLES = ['recipes', 'pantry_items', 'cook_diary', 'shopping_list', 'cookbooks', 'recipe_cookbook_links', 'recipe_comments', 'recipe_revisions', 'ai_chat_history'];
+export async function dbClearContent() {
+  if (!isNative) return;
+  const inThem = `(${_CONTENT_TABLES.map(t => `'${t}'`).join(', ')})`;
+  await dbExec([
+    ..._CONTENT_TABLES.map(t => ({ statement: `DELETE FROM ${t}`, values: [] })),
+    // Nothing left to send about them.
+    { statement: `DELETE FROM sync_deletes WHERE table_name IN ${inThem}`, values: [] },
+    { statement: `DELETE FROM sync_echoes WHERE table_name IN ${inThem}`, values: [] },
+    { statement: `DELETE FROM sync_meta WHERE key = ?`, values: [HISTORY_COOKS] },
+  ]);
+}
+
+/** Settings > Clear All Settings on the phone: the copy a sync would send. */
+export async function dbClearSettings() {
+  if (!isNative) return;
+  await dbExec([{ statement: `DELETE FROM user_settings`, values: [] }]);
+}
+
 export async function dbClearUserData() {
   if (!isNative) return;
   const db = await getDb();

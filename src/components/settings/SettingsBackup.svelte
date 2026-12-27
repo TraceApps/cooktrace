@@ -121,6 +121,9 @@
     envLocked:     false,
   } : null;
 
+  // The last scheduled backup was made without this many pictures.
+  $: autoPicturesMissing = Number(/^pictures:(\d+)$/.exec($localBackupLastError || '')?.[1] || 0);
+
   function saveLocalSchedule(patch) {
     if (!(isNative && !serverEnabled)) return;
     // Its first run comes at the time set, after now (TraceApps/notetrace#44).
@@ -159,6 +162,8 @@
   }
 
   $: serverEnabled = !isNative || !!getServerUrl();
+  // The Android app without a server: the data is this phone's own.
+  const phoneOnly = isNative && !getServerUrl();
   $: isAdmin = !$userMgmtActive || $currentUser?.role === 'admin';
   $: showServerSection = serverEnabled && isAdmin;
 
@@ -269,14 +274,19 @@
         method: 'POST', ..._fetchOpts({ 'Content-Type': 'application/json' }),
       });
       if (!res.ok) throw new Error((await res.json()).error || `HTTP ${res.status}`);
-      restoreStatus = { label: $_('settings_backup_ui.reloading'), percent: 100 };
-      showSuccess($_('backup_page.toast.restored_reloading'));
-      setTimeout(() => window.location.reload(), 800);
+      _restored(await res.json().catch(() => ({})));
     } catch (e) {
       showError(failed('fail.restore_backup', e));
       restoreStatus = null;
       fullBackupBusy = false;
     }
+  }
+
+  function _restored({ leftOut = 0 } = {}) {
+    restoreStatus = { label: $_('settings_backup_ui.reloading'), percent: 100 };
+    if (leftOut) showError($_('settings_backup_ui.restored_partly', { values: { count: leftOut } }));
+    else showSuccess($_('backup_page.toast.restored_reloading'));
+    setTimeout(() => window.location.reload(), leftOut ? 6000 : 800);
   }
 
   function pickUploadRestore() {
@@ -304,9 +314,7 @@
         method: 'POST', body: form, ...opts,
       });
       if (!res.ok) throw new Error((await res.json()).error || `HTTP ${res.status}`);
-      restoreStatus = { label: $_('settings_backup_ui.reloading'), percent: 100 };
-      showSuccess($_('backup_page.toast.restored_reloading'));
-      setTimeout(() => window.location.reload(), 800);
+      _restored(await res.json().catch(() => ({})));
     } catch (e) {
       showError(failed('fail.restore_backup', e));
       restoreStatus = null;
@@ -316,20 +324,32 @@
   }
 
   // ── Danger zone ────────────────────────────────────────────────────────
-  // Mirrors NutriTrace exactly. Two destructive operations:
-  //   • Clear all data — soft-deletes recipes, pantry, cook diary, shopping
-  //     list rows for the current user (server keeps tombstones so sync
-  //     across devices propagates the deletion correctly).
-  //   • Clear all settings — wipes per-user user_settings rows on the
-  //     server and removes the wl_u<id>_* localStorage prefix so the next
-  //     load sees defaults. Keeps recipes / pantry / etc. intact.
-  let showClearDialog = false;
-  let showClearSettingsDialog = false;
+  // Two destructive operations, each doing what its description says, on the
+  // server (routes/data.js, routes/settings.js), on a phone connected to one,
+  // and on a phone on its own (lib/db-native.js).
+  async function _delete(path) {
+    const res = await fetch(apiUrl(path), { method: 'DELETE', ..._fetchOpts() });
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || `HTTP ${res.status}`);
+    return res.json().catch(() => ({}));
+  }
 
   async function clearAllData() {
     try {
-      const res = await fetch(apiUrl('/api/data'), { method: 'DELETE', ..._fetchOpts() });
-      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || `HTTP ${res.status}`);
+      let all = true;
+      if (!phoneOnly) {
+        // What this phone hasn't sent yet goes up first, so it's cleared
+        // with the rest instead of coming back with a later sync.
+        if (isNative) await import('../../lib/sync.js').then(m => m.fullSync(true)).catch(() => {});
+        ({ all } = await _delete('/api/data'));
+      }
+      if (isNative && all) {
+        await (await import('../../lib/db-native.js')).dbClearContent();
+        await (await import('../../lib/local-backup.js')).clearPictures();
+      }
+      // An older server keeps some of it: this phone then shows what it has.
+      else if (isNative) await import('../../lib/sync.js').then(m => m.fullSync(true)).catch(() => {});
+      // Cooks underway and their timers are of recipes that are gone.
+      (await import('../../lib/local-account.js')).forgetDeviceCooks();
       showSuccess($_('backup_page.toast.all_data_cleared'));
       // Reload so every route's local state (recipe lists, pantry,
       // diary, shopping) re-fetches and reflects the empty database.
@@ -339,19 +359,12 @@
 
   async function clearAllSettings() {
     try {
-      const res = await fetch(apiUrl('/api/settings'), { method: 'DELETE', ..._fetchOpts() });
-      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || `HTTP ${res.status}`);
-      // Wipe per-user prefixed localStorage so client-side stores reset
-      // to defaults on reload. Mirrors NT's prefix logic verbatim.
-      const { settingPrefix } = await import('../../lib/setting-key.js');
-      const prefix = settingPrefix();
-      const keys = [];
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i);
-        if (k && k.startsWith(prefix)) keys.push(k);
-      }
-      keys.forEach(k => localStorage.removeItem(k));
-      // Keep wizard from re-running — settings cleared is not a fresh install.
+      if (!phoneOnly) await _delete('/api/settings');
+      if (isNative) await (await import('../../lib/db-native.js')).dbClearSettings();
+      // This account's settings in the app's storage, so the stores start
+      // from the defaults on reload.
+      DB.clearSettings();
+      // Keep wizard from re-running: settings cleared is not a fresh install.
       DB.setSetting('setupComplete', true);
       showSuccess($_('backup_page.toast.all_settings_cleared'));
       setTimeout(() => location.reload(), 800);
@@ -361,7 +374,7 @@
   async function _confirmClearAllData() {
     const ok = await confirmDialog({
       title: $_('settings_backup_ui.clear_data_title'),
-      message: $_('settings_backup_ui.clear_data_message'),
+      message: $_('settings_backup_ui.clear_data_confirm'),
       confirmText: $_('settings_backup_ui.delete_all_data'),
       dangerous: true,
     });
@@ -383,41 +396,20 @@
       const { buildExport } = await import('../../lib/portable-json.js');
       const data = await buildExport();
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-      const fileName = `cooktrace-export-${new Date().toISOString().slice(0,10)}.json`;
-
-      // On native, route through @capacitor/share so the user can pick
-      // a destination (save to Files, send via email, etc.).
+      // This device's date, not UTC's (TraceApps/notetrace#44).
+      const fileName = `cooktrace-export-${localFileStamp().slice(0, 10)}.json`;
       if (isNative) {
-        try {
-          const { Filesystem, Directory } = await import('@capacitor/filesystem');
-          const { Share } = await import('@capacitor/share');
-          const b64 = await new Promise((resolve, reject) => {
-            const r = new FileReader();
-            r.onloadend = () => {
-              const s = String(r.result || '');
-              const i = s.indexOf(',');
-              resolve(i >= 0 ? s.slice(i + 1) : s);
-            };
-            r.onerror = reject;
-            r.readAsDataURL(blob);
-          });
-          await Filesystem.writeFile({ path: `exports/${fileName}`, data: b64, directory: Directory.Cache, recursive: true });
-          const { uri } = await Filesystem.getUri({ path: `exports/${fileName}`, directory: Directory.Cache });
-          await Share.share({ title: $_('settings_backup_ui.share_title'), url: uri, dialogTitle: $_('settings_backup_ui.share_dialog_title') });
-          showSuccess($_('backup_page.toast.exported'));
-          return;
-        } catch (e) {
-          // Fall through to <a download> if share path fails.
-          console.warn('[backup] native share failed, falling back to download', e);
-        }
+        const { shareBlob } = await import('../../lib/shopping-card.js');
+        const res = await shareBlob(blob, fileName, $_('settings_backup_ui.share_title'));
+        if (!res.canceled) showSuccess($_('backup_page.toast.exported'));
+        return;
       }
-
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
       a.download = fileName;
       document.body.appendChild(a); a.click(); a.remove();
-      URL.revokeObjectURL(url);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
       showSuccess($_('backup_page.toast.exported'));
     } catch (e) {
       showError(failed('fail.export', e));
@@ -434,12 +426,14 @@
     localBackupBusy = true;
     try {
       const { exportLocalZip } = await import('../../lib/local-backup.js');
-      const blob = await exportLocalZip();
+      const { blob, missing } = await exportLocalZip();
       // This device's date, not UTC's (TraceApps/notetrace#44).
       const fileName = `cooktrace-backup-${localFileStamp().slice(0, 10)}.zip`;
       const { shareBlob } = await import('../../lib/shopping-card.js');
       const res = await shareBlob(blob, fileName, $_('settings_backup_ui.share_title'));
-      if (res.downloaded) showSuccess($_('backup_page.toast.backup_saved'));
+      if (res.canceled) return;
+      if (missing) showError($_('settings_backup_ui.pictures_missing', { values: { count: missing } }));
+      else showSuccess($_('backup_page.toast.backup_saved'));
     } catch (e) {
       showError(failed('fail.create_backup', e));
     } finally {
@@ -453,13 +447,24 @@
     const file = e.target.files?.[0];
     if (!file) return;
     if (importZipInput) importZipInput.value = '';
+    const ok = await confirmDialog({
+      title: $_('settings_backup_ui.restore_zip_title'),
+      message: $_('settings_backup_ui.restore_zip_message'),
+      confirmText: $_('settings_backup_ui.restore'), dangerous: true,
+    });
+    if (!ok) return;
+    localBackupBusy = true;
     try {
       const { importLocalZip } = await import('../../lib/local-backup.js');
-      await importLocalZip(file);
-      showSuccess($_('backup_page.toast.restored_reloading'));
-      setTimeout(() => window.location.reload(), 400);
+      const { unread } = await importLocalZip(file);
+      (await import('../../lib/local-account.js')).forgetDeviceCooks();
+      if (unread.length) showError($_('settings_backup_ui.restored_without', { values: { what: unread.join(', ') } }));
+      else showSuccess($_('backup_page.toast.restored_reloading'));
+      setTimeout(() => window.location.reload(), unread.length ? 6000 : 400);
     } catch (e) {
-      showError(failed('fail.restore_backup', e));
+      showError(e?.code === 'NOT_A_BACKUP' ? $_('settings_backup_ui.not_a_backup_zip') : failed('fail.restore_backup', e));
+    } finally {
+      localBackupBusy = false;
     }
   }
 
@@ -478,6 +483,8 @@
       if (done.added) setTimeout(() => window.location.reload(), 1500);
     } catch (e) {
       if (e?.status === 413) showError($_('backup_page.toast.import_too_large'));
+      else if (e?.status === 404) showError($_('settings_backup_ui.import_needs_newer'));
+      else if (e instanceof SyntaxError) showError($_('backup_page.toast.not_an_export'));
       else showError(failed('fail.import_file', e));
     }
   }
@@ -691,7 +698,7 @@
               {#if localScheduleCfg.lastAutoError}
                 <div class="auto-bk-status-row error">
                   <span class="material-symbols-rounded" style="font-size:16px">error</span>
-                  <span>{$_('settings_backup_ui.last_auto_failed', { values: { error: localScheduleCfg.lastAutoError } })}</span>
+                  <span>{autoPicturesMissing ? $_('settings_backup_ui.pictures_missing', { values: { count: autoPicturesMissing } }) : $_('settings_backup_ui.last_auto_failed', { values: { error: localScheduleCfg.lastAutoError } })}</span>
                 </div>
               {/if}
               {#if localScheduleCfg.lastAutoRun}
@@ -718,16 +725,16 @@
         <span class="material-symbols-rounded si" style="color:var(--accent)">{localBackupBusy ? 'progress_activity' : 'archive'}</span>
         <div>
           <span class="setting-label">{localBackupBusy ? $_('settings_backup_ui.preparing') : $_('settings_backup_ui.export_zip')}</span>
-          <div class="setting-desc">{$_('settings_backup_ui.export_zip_desc')}</div>
+          <div class="setting-desc">{$_('settings_backup_ui.export_zip_about')}</div>
         </div>
         <span class="material-symbols-rounded text-3" style="font-size:18px;flex-shrink:0">chevron_right</span>
       </button>
       <div class="setting-divider"></div>
-      <button class="setting-row setting-action" on:click={importLocalZipBackup}>
+      <button class="setting-row setting-action" on:click={importLocalZipBackup} disabled={localBackupBusy}>
         <span class="material-symbols-rounded si" style="color:var(--accent)">unarchive</span>
         <div>
           <span class="setting-label">{$_('backup_page.restore_from_zip')}</span>
-          <div class="setting-desc">{$_('settings_backup_ui.restore_zip_desc')}</div>
+          <div class="setting-desc">{$_('settings_backup_ui.restore_zip_about')}</div>
         </div>
         <span class="material-symbols-rounded text-3" style="font-size:18px;flex-shrink:0">chevron_right</span>
       </button>
@@ -742,7 +749,7 @@
       <span class="material-symbols-rounded si" style="color:var(--accent)">download</span>
       <div>
         <span class="setting-label">{$_('backup_page.export_json')}</span>
-        <div class="setting-desc">{$_('settings_backup_ui.export_json_desc')}</div>
+        <div class="setting-desc">{phoneOnly ? $_('settings_backup_ui.export_json_about_phone') : $_('settings_backup_ui.export_json_about')}</div>
       </div>
       <span class="material-symbols-rounded text-3" style="font-size:18px;flex-shrink:0">chevron_right</span>
     </button>
@@ -751,7 +758,7 @@
       <span class="material-symbols-rounded si" style="color:var(--accent)">upload</span>
       <div>
         <span class="setting-label">{$_('backup_page.import_json')}</span>
-        <div class="setting-desc">{$_('settings_backup_ui.import_json_desc')}</div>
+        <div class="setting-desc">{$_('settings_backup_ui.import_json_about')}</div>
       </div>
       <span class="material-symbols-rounded text-3" style="font-size:18px;flex-shrink:0">chevron_right</span>
     </button>
@@ -765,7 +772,7 @@
       <span class="material-symbols-rounded si" style="color:var(--danger);background:color-mix(in srgb,var(--danger) 14%,transparent)">delete_forever</span>
       <div>
         <span class="setting-label" style="color:var(--danger)">{$_('backup_page.clear_all_data')}</span>
-        <div class="setting-desc">{$_('settings_backup_ui.clear_data_desc')}</div>
+        <div class="setting-desc">{$_('settings_backup_ui.clear_data_about')}</div>
       </div>
       <span class="material-symbols-rounded" style="font-size:18px;color:var(--danger);flex-shrink:0">chevron_right</span>
     </button>

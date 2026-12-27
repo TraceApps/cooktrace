@@ -12,15 +12,13 @@ router.use(requireAuth);
 
 const uid = req => userMgmtActive() ? req.user.id : null;
 
-// Tables scoped by user_id that have a soft-delete column. DELETE +
-// live-export both filter deleted_at IS NULL so users only see rows
-// they can still see in the UI.
+// Tables scoped by user_id that have a soft-delete column. The export
+// filters deleted_at IS NULL so users only see rows they can still see in
+// the UI.
 const TABLES = ['recipes', 'pantry_items', 'cook_diary', 'shopping_list'];
 
 // User-owned tables that also carry deleted_at (soft-delete). Same
-// filter as TABLES on export; not touched by DELETE / because DELETE
-// is scoped to the primary content set only (recipes / pantry /
-// diary / shopping).
+// filter as TABLES on export.
 const TABLES_SOFT_DELETE_EXTRA = ['user_settings', 'cookbooks', 'recipe_comments', 'recipe_revisions'];
 
 // User-owned tables with no deleted_at — hard-delete only. Include
@@ -35,16 +33,37 @@ const TABLES_HARD = [
   'recipe_versions',
 ];
 
+/**
+ * DELETE /api/data: Settings > Clear All Data. Everything the person made:
+ * recipes with their versions and comments, pantry, diary, shopping list,
+ * cookbooks and the Trace chat. Settings, credentials,
+ * categories, units and kitchens stay, and the app says so. Without
+ * accounts every row is the one user's.
+ */
 router.delete('/', wrap((req, res) => {
   const u = uid(req);
-  for (const t of TABLES) {
-    if (u == null) {
-      db.prepare(`UPDATE ${t} SET deleted_at = datetime('now'), updated_at = datetime('now') WHERE deleted_at IS NULL`).run();
-    } else {
-      db.prepare(`UPDATE ${t} SET deleted_at = datetime('now'), updated_at = datetime('now') WHERE user_id = ? AND deleted_at IS NULL`).run(u);
+  const mine = u == null ? '1' : 'user_id = ?';
+  const args = u == null ? [] : [u];
+  db.transaction(() => {
+    // Marked deleted, so every device drops its copy at its next sync. What
+    // hangs on a recipe or a cookbook of theirs goes with it, whoever wrote
+    // it: a kitchen member's comment on it, who it's shared with.
+    const NOW = `deleted_at = datetime('now'), updated_at = datetime('now')`;
+    const recipes = `(SELECT id FROM recipes WHERE ${mine})`;
+    const books = `(SELECT id FROM cookbooks WHERE ${mine})`;
+    db.prepare(`UPDATE recipe_comments SET ${NOW} WHERE deleted_at IS NULL AND (${mine} OR recipe_id IN ${recipes})`).run(...args, ...args);
+    db.prepare(`UPDATE recipe_revisions SET ${NOW} WHERE deleted_at IS NULL AND recipe_id IN ${recipes}`).run(...args);
+    db.prepare(`DELETE FROM recipe_versions WHERE recipe_id IN ${recipes}`).run(...args);
+    db.prepare(`DELETE FROM recipe_shares WHERE recipe_id IN ${recipes}`).run(...args);
+    db.prepare(`DELETE FROM cookbook_shares WHERE cookbook_id IN ${books}`).run(...args);
+    db.prepare(`DELETE FROM recipe_cookbook_links WHERE cookbook_id IN ${books} OR recipe_id IN ${recipes}`).run(...args, ...args);
+    for (const t of ['recipes', 'pantry_items', 'cook_diary', 'shopping_list', 'cookbooks']) {
+      db.prepare(`UPDATE ${t} SET ${NOW} WHERE deleted_at IS NULL AND ${mine}`).run(...args);
     }
-  }
-  res.json({ ok: true });
+    db.prepare(`DELETE FROM ai_chat_history WHERE ${mine}`).run(...args);
+  })();
+  // `all`: a server before 1.5.0 left cookbooks, comments and the chat.
+  res.json({ ok: true, all: true });
 }));
 
 router.get('/export', wrap((req, res) => {

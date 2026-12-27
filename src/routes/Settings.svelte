@@ -63,6 +63,7 @@
   import Sheet                   from '../components/ui/Sheet.svelte';
 
   import { foldText } from '../lib/search-text.js';
+  import { sectionMatches } from '../lib/setting-labels.js';
 
   // ── Route param → current section ──────────────────────────────────────
   // svelte-spa-router route `/settings/:section` → params.section.
@@ -266,14 +267,15 @@
   // visible so users can jump between them). Never hides the section
   // the user is currently on so a mid-typing search that doesn't
   // match doesn't make the rail feel like it lost the user's place.
-  // The section's translated title also matches, so search works in the
-  // UI language as well as through the English keywords above.
+  // The section's title and the name of every setting in it match in the
+  // UI language; the English keywords above add other words people type.
   $: sectionVisible = (query, key) => {
     if (HIDDEN_SETTINGS.has(key)) return false;
     if (!query) return true;
     if (key === currentSection) return true;
     const titleKey = SECTION_META[key]?.titleKey;
     if (titleKey && foldText($_(titleKey)).includes(query)) return true;
+    if (sectionMatches(key, query, $_)) return true;
     return (SECTION_KEYWORDS[key] || []).some(kw => kw.includes(query));
   };
   // Rail "no matches" placeholder — set to true when the query is
@@ -307,19 +309,23 @@
     }
   }
 
+  // Everything a setting's name is written in (scripts/settings-search.test.js).
+  const SETTING_NAME = '[class*="label"], [class*="subhead"], .auto-bk-title, .editor-card-title, .auto-share-title, '
+    + '.merge-option-title, .storage-title, .variant-mode-title, .nut-name';
   async function _scheduleDeepLinkScroll(q) {
     await tick();
     await new Promise(r => setTimeout(r, 60));
     const q_norm = foldText(q).trim();
     if (!q_norm) return;
-    const scope = document.querySelector('.subpage-view');
+    // The section itself, not the list of sections beside it.
+    const scope = document.querySelector('.subpage-view .settings-pane');
     if (!scope) return;
-    const candidates = scope.querySelectorAll(
-      '.setting-label, .setting-desc, .sub-label, .setting-row'
-    );
+    // A setting's name first, then the lines under them.
     let hit = null;
-    for (const el of candidates) {
-      if (foldText(el.textContent).includes(q_norm)) { hit = el; break; }
+    for (const names of [SETTING_NAME, '.setting-desc, .setting-row']) {
+      hit = [...scope.querySelectorAll(names)]
+        .find(el => el.offsetParent && foldText(el.textContent).includes(q_norm));
+      if (hit) break;
     }
     if (!hit) return;
     const row = hit.closest('.setting-row') || hit;
@@ -923,7 +929,7 @@
 
   /* Deep-link highlight — brief pulse on the target row after a
      search-driven drill-in scroll. Box-shadow keeps layout stable. */
-  :global(.setting-row.deep-link-highlight) {
+  :global(.deep-link-highlight) {
     animation: deep-link-pulse 2s cubic-bezier(.2, .8, .2, 1) both;
     border-radius: 8px;
   }

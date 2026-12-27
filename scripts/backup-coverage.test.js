@@ -12,6 +12,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { join } from 'node:path';
 import test from 'node:test';
 import { revisionOf } from '../src/lib/recipe-content.js';
+import { IMPORT_TABLES } from '../src/lib/data-import.js';
 import { server, skip } from './backup-server.mjs';
 
 const read = p => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
@@ -65,6 +66,17 @@ test("the JSON export holds every table that's a person's own, or says why not",
   for (const t of serverTables()) {
     if (SERVER_SKIP[t] || PORTABLE_SKIP[t]) continue;
     assert.ok(route.includes(`'${t}'`) || route.includes(`out.${t}`), `${t} isn't in the JSON export`);
+  }
+});
+
+test('Clear All Data takes everything an import could bring, or keeps it as it says', () => {
+  const KEPT = ['recipe_categories', 'pantry_categories', 'custom_units', 'disabled_units'];
+  const route = read('server/routes/data.js').match(/router\.delete\('\/'[\s\S]*?\n\}\)\);/)[0];
+  const phone = read('src/lib/db-native.js').match(/const _CONTENT_TABLES = \[([^\]]+)\]/)[1];
+  for (const t of IMPORT_TABLES) {
+    if (KEPT.includes(t)) continue;
+    assert.ok(route.includes(t), `${t} is left on the server`);
+    assert.ok(phone.includes(`'${t}'`), `${t} is left on the phone`);
   }
 });
 
@@ -141,4 +153,10 @@ test('a full backup of every column of every table comes back the same on an emp
     }
     assert.ok(existsSync(join(to.dir, 'uploads', 'one.png')), 'the picture is there');
   } finally { await from.close(); await to.close(); }
+});
+
+test('the backup looks for pictures where the app keeps them, with UPLOADS_PATH set or not', () => {
+  for (const f of ['server/index.js', 'server/routes/upload.js', 'server/routes/full-backup.js']) {
+    assert.match(read(f), /= (?:path\.resolve\()?process\.env\.UPLOADS_PATH \|\| '\.\/uploads'\)?;/, f);
+  }
 });

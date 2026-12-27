@@ -254,7 +254,7 @@ test("a file that isn't an export, or a request that isn't signed in, does nothi
   assert.ok((await S.call(null, 'POST', '/api/data/import', file)).status >= 401);
 });
 
-function onPhone(code) {
+function onPhone(code, server = '') {
   writeFileSync(join(tmp, 'server.json'), JSON.stringify(file));
   const r = spawnSync(process.execPath, ['--import', './scripts/android-sync/register.mjs', '--input-type=module', '-e', `
     globalThis.window = globalThis; globalThis.addEventListener ??= () => {}; globalThis.dispatchEvent ??= () => true;
@@ -269,7 +269,7 @@ function onPhone(code) {
     const { CtApiNative: api } = await import('./src/lib/api-native.js');
     const rows = async () => { const out = {}; for (const t of ${JSON.stringify(IMPORT_TABLES)}) out[t] = (await db.query('SELECT * FROM ' + t, [])).values; return out; };
     ${code}
-  `], { cwd: new URL('../', import.meta.url), encoding: 'utf8', env: { ...process.env, CT_SERVER: '' }, maxBuffer: 1 << 26 });
+  `], { cwd: new URL('../', import.meta.url), encoding: 'utf8', env: { ...process.env, CT_SERVER: server }, maxBuffer: 1 << 26 });
   const line = (r.stdout || '').split('\n').find(l => l.startsWith('RESULT '));
   if (!line) throw new Error(`phone run failed:\n${r.stdout}\n${r.stderr}`);
   return JSON.parse(line.slice(7));
@@ -324,4 +324,30 @@ test("a server takes a phone's file", { skip }, async () => {
 test("a picture that isn't there is not found, one that is still shows", { skip }, async () => {
   assert.equal((await fetch(S.base + '/uploads/none.jpg')).status, 404);
   assert.equal((await fetch(S.base + '/uploads/here.png')).status, 200);
+});
+
+test("a connected phone's export holds what it hasn't sent yet, and works without the server", { skip }, () => {
+  const r = onPhone(`
+    const { buildExport } = await import('./src/lib/portable-json.js');
+    await db.run("INSERT INTO recipes (name, sync_status) VALUES ('Not Sent', 'pending')");
+    let asked = 0, status = null;
+    globalThis.fetch = async (url) => {
+      if (!String(url).endsWith('/api/data/export')) throw new TypeError('no network');
+      asked++;
+      if (!status) throw new TypeError('no network');
+      return new Response(JSON.stringify({ format: 'cooktrace-export', version: 1, recipes: [{ id: 1, name: 'From The Server' }] }), { status, headers: { 'Content-Type': 'application/json' } });
+    };
+    const names = async () => { const f = await buildExport(); return [f.format, (f.tables || f).recipes.map(x => x.name)]; };
+    const ahead = await names(), askedAhead = asked;
+    await db.run("UPDATE recipes SET sync_status = 'synced'");
+    const away = await names();
+    status = 200; const there = await names();
+    status = 500; const failed = await names().catch(e => e.status);
+    console.log('RESULT ' + JSON.stringify({ ahead, askedAhead, away, there, failed }));
+    process.exit(0); // the sync's timers would keep it running
+  `, 'http://127.0.0.1:9');
+  assert.deepEqual(r, {
+    ahead: ['cooktrace-local-snapshot', ['Not Sent']], askedAhead: 0, away: ['cooktrace-local-snapshot', ['Not Sent']],
+    there: ['cooktrace-export', ['From The Server']], failed: 500,
+  });
 });

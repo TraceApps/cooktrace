@@ -1171,6 +1171,10 @@ for (const col of ['steps', 'tags', 'tools']) {
   db.prepare(`UPDATE recipes SET ${col} = '[]' WHERE ${col} IS NOT NULL AND json_valid(${col}) AND json_type(${col}) != 'array'`).run();
 }
 
+// Settings cleared before the clear took their values too were still used
+// (reminders kept going out with the old push token).
+db.exec(`UPDATE user_settings SET value = NULL WHERE deleted_at IS NOT NULL AND value IS NOT NULL`);
+
 // Recipes from before the history, or restored from a backup without it.
 backfillRevisions();
 if (!db.prepare(`SELECT 1 FROM app_config WHERE key = 'history_exact_amounts'`).get()) {

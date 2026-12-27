@@ -240,9 +240,11 @@ export async function shareBlob(blob, filename, title, text) {
   // Android: write the PNG to Cache via Filesystem then call
   // @capacitor/share which opens the native share sheet (Messages,
   // Gmail, WhatsApp, Save to Drive, save to Photos, etc.).
+  let native = false;
   try {
     const { Capacitor } = await import('@capacitor/core');
     if (Capacitor.isNativePlatform && Capacitor.isNativePlatform()) {
+      native = true;
       const { Filesystem, Directory } = await import('@capacitor/filesystem');
       const { Share } = await import('@capacitor/share');
       const b64 = await _blobToBase64(blob);
@@ -270,7 +272,9 @@ export async function shareBlob(blob, filename, title, text) {
   } catch (err) {
     const msg = (err && err.message) || '';
     if (/cancel/i.test(msg)) return { shared: false, canceled: true };
-    // Fall through to web paths below.
+    // The web ways below do nothing in the Android app: said, not taken for
+    // a file that was saved.
+    if (native) throw err;
   }
 
   // ── Web Share API (PWA, mobile browsers that support file sharing)
@@ -331,17 +335,21 @@ export async function shareBlobs(parts, title, text) {
   // unpack, we stitch every page vertically onto a single canvas and
   // share the combined PNG. Recipient gets one image they can preview
   // inline in any messaging app and scroll through.
+  let native = false;
   try {
     const { Capacitor } = await import('@capacitor/core');
     if (Capacitor.isNativePlatform && Capacitor.isNativePlatform()) {
+      native = true;
       const stitched = await _stitchPngBlobsVertically(parts.map(p => p.blob));
       const baseName = (title || 'recipe').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'recipe';
-      return shareBlob(stitched, `${baseName}.png`, title, text);
+      return await shareBlob(stitched, `${baseName}.png`, title, text);
     }
   } catch (err) {
     const msg = (err && err.message) || '';
     if (/cancel/i.test(msg)) return { shared: false, canceled: true };
-    // Fall through to web paths below.
+    // The web ways below do nothing in the Android app: said, not taken for
+    // a file that was saved.
+    if (native) throw err;
   }
   const files = parts.map(p => new File([p.blob], p.filename, { type: p.blob.type }));
   if (typeof navigator !== 'undefined' && navigator.canShare && navigator.canShare({ files })) {

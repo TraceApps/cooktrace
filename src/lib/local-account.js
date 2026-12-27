@@ -232,7 +232,7 @@ export async function claimForServer(serverUrl, userId, { clear = false, uploade
   await _syncIdle();
   await forgetServerCookies(serverUrl);
   await resetUserState();
-  if (clear) { await dbClearUserData(); _forgetDeviceCooks(); }
+  if (clear) { await dbClearUserData(); forgetDeviceCooks(); }
   else await dbKeepForNewServer(uploaded || {});
   await _setOwner({ ...(await _current(userId, serverUrl)), c: created });
 }
@@ -293,14 +293,14 @@ export async function prepareLocalAccount(user, { confirm = _askToDiscard, sameS
   await forgetServerCookies();
   await resetUserState();
   await dbClearUserData();
-  _forgetDeviceCooks();
+  forgetDeviceCooks();
   await _setOwner({ i: await _knownInstance(), s: _server(), u: user.id, c: user.created_at || null });
   return true;
 }
 
 // What this phone has on the go for the last account (cooks underway and
 // their timers) points at its recipes, by name: gone with its copy.
-function _forgetDeviceCooks() {
+export function forgetDeviceCooks() {
   try { localStorage.removeItem('ct:cooks'); localStorage.removeItem('ct:timers'); } catch {}
   import('../stores/cooks.js').then(m => m.activeCooks?.set({})).catch(() => {});
   import('../stores/cookTimers.js').then(m => m.cookTimers?.set([])).catch(() => {});
