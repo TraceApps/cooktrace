@@ -3351,7 +3351,6 @@
     "restore_upload_message": "Todos los datos actuales de CookTrace se REEMPLAZARÁN con el contenido del ZIP subido.",
     "uploading_restoring": "Subiendo y restaurando…",
     "clear_data_title": "¿Borrar todos los datos?",
-    "clear_data_message": "Esto eliminará para siempre todas las recetas, los artículos de la despensa, las entradas del diario de cocina y las listas de compras. Los ajustes y las credenciales se conservan. Esto no se puede deshacer.",
     "delete_all_data": "Eliminar todos los datos",
     "clear_settings_title": "¿Borrar todos los ajustes?",
     "clear_settings_message": "Esto restablecerá todas las preferencias, credenciales y claves de API a sus valores predeterminados. Las recetas, la despensa y los demás datos se conservan. Esto no se puede deshacer.",
@@ -3371,11 +3370,6 @@
     "full_backup_local": "Respaldo completo (local)",
     "preparing": "Preparando…",
     "export_zip": "Exportar ZIP de copia de seguridad",
-    "export_zip_desc": "Un único archivo .zip con cada receta, artículo de la despensa, entrada del diario, fila de la lista de compras, los ajustes y cada imagen subida. Se guarda con el menú de compartir de Android: elige Drive, Archivos, correo, etc.",
-    "restore_zip_desc": "Restaura desde un .zip exportado antes. Reemplaza cada tabla con los datos de la instantánea y vuelve a escribir las imágenes en el almacenamiento de la app.",
-    "export_json_desc": "Formato más ligero: solo JSON, sin imágenes. Útil para compartir datos entre cuentas o para exportaciones rápidas en texto.",
-    "import_json_desc": "Restaura desde un archivo JSON exportado antes. Se combina con los datos existentes; no borra lo que ya hay.",
-    "clear_data_desc": "Elimina para siempre todas las recetas, los artículos de la despensa, las entradas del diario de cocina y las listas de compras. Los ajustes y las credenciales se conservan.",
     "clear_settings_desc": "Restablece todas las preferencias, credenciales y claves de API a sus valores predeterminados. Las recetas, la despensa y los demás datos se conservan."
   },
   "settings_email_ui": {
