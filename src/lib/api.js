@@ -73,6 +73,10 @@ const _CtApiHttp = {
   patch(path, body) { return this._fetch('PATCH',  path, body); },
   del(path)         { return this._fetch('DELETE', path); },
 
+  // Export JSON and Import JSON (lib/portable-json.js).
+  exportData()      { return this._fetch('GET',  '/api/data/export'); },
+  importData(file)  { return this._fetch('POST', '/api/data/import', file); },
+
   // XHR-based POST that surfaces upload progress. fetch() can't tell
   // us how many bytes have left the device on a multipart upload, but
   // XHR's upload.onprogress can. We use this for bulk zip imports so
@@ -501,6 +505,7 @@ const SERVER_ONLY_METHODS = new Set([
   // A recipe's earlier versions live on the server (sync keeps them there).
   'getRecipeVersions', 'markRecipeVersionsSeen', 'restoreRecipeVersion',
   'getUsersList', 'getAppConfig',
+  'exportData', 'importData',
   'scanRecipeZip', 'commitRecipeZip',
   // Low-level HTTP primitives — used by components that don't have a
   // dedicated NtApi wrapper (invite list, session config, admin OIDC

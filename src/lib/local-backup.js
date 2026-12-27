@@ -27,6 +27,7 @@
 import { isNative } from './platform.js';
 import { getDb, LOCAL_USER_ID } from './db-native.js';
 import { Filesystem, Directory } from '@capacitor/filesystem';
+import { IMPORT_TABLES, exportTables, planImport } from './data-import.js';
 
 const TABLES = [
   'recipes', 'pantry_items', 'cook_diary', 'shopping_list',
@@ -246,20 +247,68 @@ export async function importLocalSnapshot(snapshot) {
   await db.run(`DELETE FROM sync_deletes`, []);
   await db.run(`UPDATE recipe_cookbook_links SET sync_status = 'pending'`, []);
 
-  // Images — write each base64 blob back to Data/uploads.
-  if (snapshot.images && typeof snapshot.images === 'object') {
-    for (const [path, b64] of Object.entries(snapshot.images)) {
-      if (!path || !b64) continue;
-      try {
-        await Filesystem.writeFile({
-          path: path.replace(/^\/+/, ''),
-          data: b64,
-          directory: Directory.Data,
-          recursive: true,
-        });
-      } catch {}
-    }
-  }
-
+  await _writeUploads(snapshot.images);
   return { ok: true };
+}
+
+// Images: write each base64 blob back to Data/uploads.
+async function _writeUploads(images, { keep = false } = {}) {
+  if (!images || typeof images !== 'object') return;
+  for (const [path, b64] of Object.entries(images)) {
+    // Only ever a picture in uploads: a file can name any path.
+    if (!b64 || !/^uploads\/[^/\\]+$/.test(path)) continue;
+    if (keep && await Filesystem.stat({ path, directory: Directory.Data }).then(() => true, () => false)) continue;
+    try {
+      await Filesystem.writeFile({
+        path,
+        data: b64,
+        directory: Directory.Data,
+        recursive: true,
+      });
+    } catch {}
+  }
+}
+
+/**
+ * Import JSON in Local mode: the file is added to what's on the phone
+ * (lib/data-import.js), all of it or none of it, and nothing here is
+ * changed or removed. Replacing everything is Restore From ZIP. Takes a
+ * phone's own file or a server's. Settings are the caller's to apply.
+ * Returns { added, already, skipped }, or null when it isn't an export.
+ */
+export async function importIntoLocal(data) {
+  if (!isNative) throw new Error('Local import is only available in the Android app');
+  const file = exportTables(data);
+  if (!file) return null;
+  const db = await getDb();
+  const existing = {}, nextId = {};
+  const seq = Object.fromEntries(((await db.query(`SELECT name, seq FROM sqlite_sequence`, []))?.values || []).map(r => [r.name, r.seq]));
+  for (const t of IMPORT_TABLES) {
+    existing[t] = await _selectAll(db, t);
+    nextId[t] = existing[t].reduce((n, r) => Math.max(n, r.id || 0), seq[t] || 0) + 1;
+  }
+  // A phone's own file brings its pictures; a server's only says where they
+  // were on that server.
+  const phone = data.format === 'cooktrace-local-snapshot';
+  const plan = planImport(file, { existing, nextId, picture: v => (phone || /^(https?:|data:)/i.test(v) ? v : null) });
+
+  const writes = plan.inserts.map(({ table, row }) => {
+    const full = { ...row };
+    if (table !== 'recipe_cookbook_links') full.user_id = LOCAL_USER_ID;
+    if (table !== 'disabled_units') full.sync_status = 'pending';
+    // The phone works out a recipe's current version from its content.
+    if (table === 'recipes') delete full.rev;
+    const cols = Object.keys(full);
+    return { statement: `INSERT INTO ${table} (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`, values: cols.map(c => full[c]) };
+  });
+  for (const { table, id } of plan.revive) {
+    writes.push({ statement: `UPDATE ${table} SET deleted_at = NULL, updated_at = datetime('now'), sync_status = 'pending' WHERE id = ?`, values: [id] });
+  }
+  const cooks = `FROM cook_diary WHERE recipe_id = ? AND deleted_at IS NULL AND kind = 'cooked'`;
+  for (const id of plan.recount) {
+    writes.push({ statement: `UPDATE recipes SET cook_count = (SELECT COUNT(*) ${cooks}), last_cooked_at = (SELECT MAX(date) ${cooks}) WHERE id = ?`, values: [id, id, id] });
+  }
+  if (phone) await _writeUploads(data.images, { keep: true });
+  if (writes.length) await db.executeSet(writes);
+  return { added: plan.added, already: plan.already, skipped: plan.skipped };
 }

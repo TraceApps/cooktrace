@@ -380,15 +380,8 @@
   // ── Portable JSON ─────────────────────────────────────────────────────
   async function exportBackup() {
     try {
-      // Native local mode: dump the on-device SQLite DB. The IndexedDB
-      // shim has no useful data in that mode.
-      let data;
-      if (isNative && !getServerUrl()) {
-        const { exportLocalSnapshot } = await import('../../lib/local-backup.js');
-        data = await exportLocalSnapshot();
-      } else {
-        data = await DB.exportAll();
-      }
+      const { buildExport } = await import('../../lib/portable-json.js');
+      const data = await buildExport();
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
       const fileName = `cooktrace-export-${new Date().toISOString().slice(0,10)}.json`;
 
@@ -477,26 +470,15 @@
     try {
       const text = await file.text();
       const data = JSON.parse(text);
-      // Detect local-snapshot format and route to the SQLite importer.
-      if (data?.format === 'cooktrace-local-snapshot' && isNative) {
-        const { importLocalSnapshot } = await import('../../lib/local-backup.js');
-        await importLocalSnapshot(data);
-        showSuccess($_('backup_page.toast.imported_reloading'));
-        setTimeout(() => window.location.reload(), 400);
-        return;
-      }
-      if (typeof DB.importAll === 'function') {
-        await DB.importAll(data);
-      } else {
-        // Best-effort: replay setting() for each top-level setting key so
-        // the JSON export round-trips even on the lightweight DB shim.
-        if (data && data.settings && typeof data.settings === 'object') {
-          for (const [k, v] of Object.entries(data.settings)) DB.setSetting(k, v);
-        }
-      }
-      showSuccess($_('backup_page.toast.imported'));
+      const { applyImport } = await import('../../lib/portable-json.js');
+      const done = await applyImport(data);
+      if (!done) { showError($_('backup_page.toast.not_an_export')); return; }
+      if (done.settingsOnly) { showSuccess($_('backup_page.toast.imported_settings_only')); return; }
+      showSuccess($_('backup_page.toast.imported_count', { values: { added: done.added, already: done.already } }));
+      if (done.added) setTimeout(() => window.location.reload(), 1500);
     } catch (e) {
-      showError(failed('fail.import_file', e));
+      if (e?.status === 413) showError($_('backup_page.toast.import_too_large'));
+      else showError(failed('fail.import_file', e));
     }
   }
 </script>

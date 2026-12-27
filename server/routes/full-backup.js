@@ -261,6 +261,9 @@ function dumpDatabase() {
     // are hashes.
     user_two_step:   db.prepare('SELECT * FROM user_two_step').all(),
     user_two_step_recovery: db.prepare('SELECT * FROM user_two_step_recovery').all(),
+    // An email changed and not confirmed yet (lib/link-grant.js): without
+    // it, a restore made the new address count as confirmed.
+    user_email_changes: _selectIfExists('user_email_changes'),
   };
 }
 
@@ -437,6 +440,9 @@ function restoreFromZip(zip) {
       id: null, used_at: null, created_at: null, ...r,
     });
 
+    // A backup from before these were in it has none, as then.
+    _restoreTable('user_email_changes', (data.user_email_changes || []).filter(x => restoredUsers.has(x?.user_id)));
+
     // OIDC — restore only when target tables exist.
     try {
       const insProvider = db.prepare(`
@@ -456,7 +462,7 @@ function restoreFromZip(zip) {
       for (const p of data.oidc_providers || []) insProvider.run(_withDefaults(p, {
         scope: 'openid email profile', token_endpoint_auth_method: 'client_secret_basic',
         response_types: 'code', id_token_signed_response_alg: 'RS256',
-        userinfo_signed_response_alg: null, request_timeout_ms: 8000,
+        userinfo_signed_response_alg: 'none', request_timeout_ms: 8000,
         auto_register: 0, auto_link_verified_email: 1, auto_register_new_users: 0,
         admin_group_claim: null, admin_group_value: null,
         display_name: null, logo_url: null, is_active: 1,

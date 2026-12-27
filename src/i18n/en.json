@@ -956,7 +956,11 @@
       "exported":               "Data exported",
       "backup_saved":           "Backup saved",
       "imported_reloading":     "Data imported. Reloading.",
-      "imported":               "Data imported"
+      "imported":               "Data imported",
+      "imported_count": "{added, plural, =0 {Nothing new to add.} one {# item added.} other {# items added.}}{already, plural, =0 {} one { # was already here.} other { # were already here.}}",
+      "imported_settings_only": "Settings imported. This file has no recipes or other data in it.",
+      "import_too_large": "This file is too big for the server or the proxy in front of it. Use Full Backup instead.",
+      "not_an_export": "This file isn't a CookTrace export."
     },
     "full_backup":              "Full Backup",
     "auto_backup":              "Auto Backup",

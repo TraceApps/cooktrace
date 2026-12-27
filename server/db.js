@@ -1042,9 +1042,13 @@ if (!columnExists('cook_diary', 'recipe_rev')) db.exec(`ALTER TABLE cook_diary A
 export function backfillRevisions() {
   const rows = db.prepare(`SELECT * FROM recipes WHERE rev IS NULL`).all();
   if (!rows.length) return 0;
+  // The recipe's current version is never a deleted one (a restore of a
+  // backup without the history leaves the ones made since as deleted).
   const ins = db.prepare(
-    `INSERT OR IGNORE INTO recipe_revisions (recipe_id, user_id, rev, data, created_by, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`
+    `INSERT INTO recipe_revisions (recipe_id, user_id, rev, data, created_by, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT(recipe_id, rev) DO UPDATE SET deleted_at = NULL, updated_at = excluded.updated_at
+     WHERE recipe_revisions.deleted_at IS NOT NULL`
   );
   const setRev = db.prepare(`UPDATE recipes SET rev = ? WHERE id = ?`);
   db.transaction(() => {

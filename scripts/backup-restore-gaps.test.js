@@ -235,11 +235,22 @@ test('a backup from before these restores, every row of it', { skip }, async () 
 // Every table is in the backup, so one added later can't go missing from a
 // restore without this failing (columns come back by the table's own
 // list, _bulkRestoreSchemaDriven). Short-lived or server-kept ones aren't.
-const NOT_BACKED_UP = new Set(['oauth_state', 'sync_deletions', 'password_reset_tokens', 'notification_log', 'create_keys', 'user_email_changes', 'oidc_link_grants']);
+const NOT_BACKED_UP = new Set(['oauth_state', 'sync_deletions', 'password_reset_tokens', 'notification_log', 'create_keys', 'oidc_link_grants']);
 test('every table is backed up', { skip }, async () => {
   const { readFileSync } = await import('node:fs');
   const src = readFileSync(new URL('../server/routes/full-backup.js', import.meta.url), 'utf8');
   const dump = src.slice(src.indexOf('function dumpDatabase'));
   const tables = S.sql((d) => d.prepare(`SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'`).all().map((r) => r.name));
   for (const t of tables) if (!NOT_BACKED_UP.has(t)) assert.match(dump, new RegExp(`\\b${t}:`), `${t} is in the backup`);
+});
+
+test("a backup from before the recipe history, restored over recipes that have one, keeps each recipe's current version", { skip }, async () => {
+  const made = await S.ok('cook', 'POST', '/api/recipes', { name: 'Old Loaf', ingredients: [{ name: '', items: [{ qty: '1', unit: 'cup', name: 'rye' }] }], steps: ['Bake'] });
+  const zip = join(S.dir, 'backups', await S.backup());
+  for (const time of ['once', 'twice']) {
+    await S.uploadRestore(zip, d => { delete d.recipe_revisions; for (const r of d.recipes) delete r.rev; });
+    const row = S.sql(d => d.prepare(`SELECT r.rev, v.id, v.deleted_at FROM recipes r LEFT JOIN recipe_revisions v ON v.recipe_id = r.id AND v.rev = r.rev WHERE r.id = ?`).get(made.id));
+    assert.ok(row.id && row.rev, time);
+    assert.equal(row.deleted_at, null, `the current version is there, restored ${time}`);
+  }
 });

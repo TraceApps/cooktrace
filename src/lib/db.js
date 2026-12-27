@@ -186,30 +186,6 @@ const DB = (() => {
     },
 
     // ── Backup / restore ────────────────────────────────────────────────────
-    async exportAll() {
-      const [recipes, pantry, cookDiary, shoppingList] = await Promise.all([
-        this.getAll('recipes'),
-        this.getAll('pantry'),
-        this.getAll('cookDiary'),
-        this.getAll('shoppingList'),
-      ]);
-      return {
-        recipes, pantry, cookDiary, shoppingList,
-        settings: this.getAllSettings(),
-        exportedAt: new Date().toISOString(),
-      };
-    },
-    async importAll(data) {
-      for (const storeName of ['recipes', 'pantry', 'cookDiary', 'shoppingList']) {
-        if (data[storeName] && Array.isArray(data[storeName])) {
-          await this.clear(storeName);
-          for (const item of data[storeName]) await this.put(storeName, item);
-        }
-      }
-      if (data.settings && typeof data.settings === 'object') {
-        for (const [key, value] of Object.entries(data.settings)) this.setSetting(key, value);
-      }
-    },
     async clearAll() {
       await Promise.all([
         this.clear('recipes'),
