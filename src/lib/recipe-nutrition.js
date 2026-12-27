@@ -13,7 +13,7 @@
  *   - "Count" units (pc, clove, slice, etc.) only line up when both
  *     recipe and pantry use the same count unit.
  */
-import { parseQty, unitFamily, convertWithinFamily, convertQty, servingRatio } from './quantity.js';
+import { parseQty, unitFamily, convertWithinFamily, convertQty, servingRatio, smallMeasureMl } from './quantity.js';
 
 // Units and conversions live in quantity.js (shared with the server).
 export { unitFamily, convertWithinFamily, convertQty };
@@ -546,7 +546,7 @@ export function computeRecipeNutrition(ingredients, pantryById) {
         // the pantry item and the fact that its density is what's missing
         // go along, so the screen can open it at that field (#111).
         // Only volume against weight: a density can't turn "2 eggs" into grams.
-        const fams = new Set([unitFamily(it.unit), unitFamily(pantry.serving_unit)]);
+        const fams = new Set([smallMeasureMl(it.unit) != null ? 'volume' : unitFamily(it.unit), unitFamily(pantry.serving_unit)]);
         const needsDensity = !!(it.unit && pantry.serving_unit && fams.has('volume') && fams.has('weight') && !pantry.g_per_cup);
         const reason = needsDensity
           ? `unit mismatch — set density on "${it.name}" to enable cross-family conversion`
@@ -589,6 +589,9 @@ export function computeRecipeNutrition(ingredients, pantryById) {
  *     serving_size in grams. If the pantry serving is in a volume unit
  *     AND g_per_cup is set, we bridge to grams that way too.
  *
+ *   - pinch, dash: their usual size through `g_per_cup`; without it they
+ *     add nothing and don't fail the check
+ *
  * `to taste` / blank-qty entries don't fail the check — they just
  * contribute zero mass. The tilde in the displayed value covers any
  * minor inaccuracy.
@@ -610,7 +613,13 @@ export function computeRecipeMass(recipe, pantryById) {
       const pantry = _resolveNutritionSource(pantryById, it.pantry_item_id);
       const fam = unitFamily(it.unit);
 
-      if (fam === 'weight') {
+      const smallMl = smallMeasureMl(it.unit);
+      if (smallMl != null) {
+        // A pinch or a dash weighs under a gram: with no density it's left
+        // out, like "to taste", and never counts as a whole serving.
+        const grams = convertQty(qty * smallMl, 'ml', 'g', pantry?.g_per_cup);
+        if (grams != null) { totalG += grams; anyMassUsed = true; }
+      } else if (fam === 'weight') {
         const grams = convertWithinFamily(qty, it.unit, 'g');
         if (grams == null || !Number.isFinite(grams)) { complete = false; continue; }
         totalG += grams; anyMassUsed = true;

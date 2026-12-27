@@ -263,13 +263,26 @@ export function convertQty(qty, fromUnit, toUnit, gPerCup) {
   return null;
 }
 
+// Kitchen measures small enough to have a usual size: a dash is 1/8 tsp, a
+// pinch 1/16. For nutrition and weight only: they stay count units everywhere
+// else, so a shopping list keeps "1 pinch" apart from "1 tsp".
+const SMALL_MEASURE_ML = { pinch: VOLUME_TO_ML.tsp / 16, dash: VOLUME_TO_ML.tsp / 8 };
+
+/** Milliliters in a pinch or a dash, or null for any other unit. */
+export function smallMeasureMl(unit) {
+  return SMALL_MEASURE_ML[normalizeUnit(unit)] ?? null;
+}
+
 /**
  * How many servings of a pantry item an amount is: 200 g against a 100 g
  * serving is 2. Null when the amount can't be converted to the serving's
- * unit (a pinch against 100 g); NaN or 0 when the serving size is bad.
+ * unit (2 pieces against 100 g, or a pinch with no grams per cup); NaN or 0
+ * when the serving size is bad.
  */
 export function servingRatio(qty, unit, serving) {
-  const converted = convertQty(qty, unit, serving?.serving_unit, serving?.g_per_cup);
+  let converted = convertQty(qty, unit, serving?.serving_unit, serving?.g_per_cup);
+  const ml = smallMeasureMl(unit);
+  if (converted == null && ml != null) converted = convertQty(qty * ml, 'ml', serving?.serving_unit, serving?.g_per_cup);
   if (converted == null) return null;
   return converted / Number(serving.serving_size);
 }

@@ -1155,8 +1155,9 @@
       }
       const updated = await NtApi.updateRecipe(recipe.id, { ...recipe, nutrition: perServing, _base: recipeBaseOf(recipe), _changed: ['nutrition'] });
       recipe = updated;
+      const { used, total } = recomputeResult;
       recomputeResult = null;
-      showSuccess($_('done.nutrition_saved', { values: { used: recomputeResult?.used ?? 0, total: recomputeResult?.total ?? 0 } }));
+      showSuccess($_('done.nutrition_saved', { values: { used, total } }));
     } catch (e) {
       showError(failed('fail.save_nutrition', e));
     }
@@ -1824,7 +1825,7 @@
                     <li class="skipped-row">
                       <span class="skip-name" dir="auto">{row.name}</span>
                       <span class="skip-reason">{row.needs_density ? $_('recipe_view_ui.needs_density') : row.reason}</span>
-                      {#if row.pantry_id && row.suggested_density}
+                      {#if row.pantry_id && row.needs_density && row.suggested_density}
                         <button class="btn btn-secondary tiny" on:click={() => fixDensityForSkip(row)}
                           title={$_('recipe_view_ui.set_density', { values: { density: row.suggested_density } })}>
                           {$_('recipe_view_ui.set_density', { values: { density: row.suggested_density } })}
