@@ -2805,7 +2805,7 @@
     "linked": "All fields scale proportionally",
     "unlinked": "Fields are independent",
     "toggle_scaling": "Toggle proportional scaling",
-    "scan_label_title": "Take a photo of the nutrition label to fill these fields",
+    "scan_label_title": "Read a photo of the nutrition label to fill these fields",
     "scan_label_aria": "Scan Nutrition Label",
     "scanning": "Scanning…",
     "scan_label": "Scan Label",

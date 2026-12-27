@@ -36,6 +36,7 @@
   import { fade } from 'svelte/transition';
   import { _, locale } from 'svelte-i18n';
   import Sheet from '../ui/Sheet.svelte';
+  import ActionSheet from '../ui/ActionSheet.svelte';
   import Dialog from '../ui/Dialog.svelte';
   import DateInput from '../ui/DateInput.svelte';
   import ImagePicker from '../ui/ImagePicker.svelte';
@@ -58,6 +59,7 @@
   import { offlineState } from '../../lib/offline-api.js';
   import { visibleNutriments, customNutriments, offEnabled, usdaEnabled, usdaApiKey, offUsername, offPassword, offUploadCountry, aiEffectivelyEnabled, envLocks } from '../../stores/settings.js';
   import { scanNutritionLabel } from '../../lib/scan-nutrition.js';
+  import { asksForSource, pickLabelPhoto } from '../../lib/label-photo.js';
   import PantryAllergens from './PantryAllergens.svelte';
   import { household } from '../../stores/settings.js';
   import { cleanHousehold } from '../../lib/allergens.js';
@@ -87,25 +89,33 @@
   let editorScannerOpen = false;
 
   // AI label scan — mirrors NutriTrace's FoodEditor scan-label flow.
-  // Native uses @capacitor/camera; web falls back to the hidden file
-  // input below. Sits next to the barcode scanner as a complementary
+  // The picture comes from the camera or the gallery (label-photo.js).
+  // Sits next to the barcode scanner as a complementary
   // action: barcode → OFF lookup (name-brand products), label → AI
   // vision (store-brand jars, homemade batches, imports with stale
   // OFF data). Gated on $aiEffectivelyEnabled so the button hides
   // when AI isn't configured.
   let scanningLabel = false;
-  let scanLabelFileInput;
+  let labelSourceOpen = false;
+  $: labelSources = [
+    { value: 'camera',  label: $_('attach_image.camera'),  icon: 'photo_camera' },
+    { value: 'gallery', label: $_('attach_image.gallery'), icon: 'photo_library' },
+  ];
 
-  async function scanLabel() {
+  function startLabelScan() {
     if (scanningLabel || !draft) return;
+    if (asksForSource()) labelSourceOpen = true;
+    else scanLabel(false);
+  }
+
+  async function scanLabel(fromCamera) {
+    const image = await pickLabelPhoto(fromCamera);
+    if (!image?.base64 || !draft) return;
     scanningLabel = true;
     try {
-      const parsed = await scanNutritionLabel({
-        fileInput: scanLabelFileInput,
-        aiProxy: !!$envLocks.ai,
-      });
-      if (parsed == null) return; // user canceled
-      if (typeof parsed !== 'object') {
+      const parsed = await scanNutritionLabel({ image, aiProxy: !!$envLocks.ai });
+      if (!draft) return; // the editor was closed meanwhile
+      if (!parsed || typeof parsed !== 'object') {
         showError($_('pantry_sheet_extra.toast.cant_read_label'));
         return;
       }
@@ -171,7 +181,6 @@
   let downloading = false;
   let downloadSuccess = false;
   let refreshSource = 'off';  // which Refresh button the state above belongs to
-  let nutritionRev = 0;       // bumped when a refresh replaces the nutrition
   let contributing = false;
   let offSuccess = false;
   // No Open Food Facts login: ask for it here, without leaving (TraceApps/nutritrace#284).
@@ -838,7 +847,6 @@
     }
     _lastServingSize = draft.serving_size;
     draft = { ...draft };
-    nutritionRev++;
     downloadSuccess = true;
     setTimeout(() => downloadSuccess = false, 2000);
   }
@@ -948,8 +956,10 @@
     }
     draft = { ...draft, nutrition: deriveSodiumSalt(next) };
   }
-  function _getNutrient(id) {
-    const v = draft?.nutrition?.[id];
+  // Takes the values as an argument so the inputs follow them: a scan, a
+  // refresh and a linked serving size all change them from outside.
+  function _getNutrient(nutrition, id) {
+    const v = nutrition?.[id];
     return Number.isFinite(v) ? v : '';
   }
 
@@ -1425,7 +1435,7 @@
                          while the vision call is in flight. Same styling
                          and copy so users switching between the two apps
                          see the identical control. -->
-                    <button class="scan-label-btn" on:click={scanLabel} disabled={scanningLabel}
+                    <button class="scan-label-btn" on:click={startLabelScan} disabled={scanningLabel}
                       title={$_('pantry_item_sheet_ui.scan_label_title')}
                       aria-label={$_('pantry_item_sheet_ui.scan_label_aria')}>
                       <span class="material-symbols-rounded scan-icon" class:spin={scanningLabel}>
@@ -1436,14 +1446,7 @@
                   {/if}
                 </div>
               </div>
-              <!-- Hidden file input used by scanNutritionLabel on the
-                   web fallback path. Native uses @capacitor/camera and
-                   ignores this element. -->
-              <input type="file" accept="image/*" capture="environment"
-                bind:this={scanLabelFileInput} style="display:none" />
               <div class="nutrient-grid">
-                <!-- A refresh replaces the numbers: the inputs read them only when drawn. -->
-                {#key nutritionRev}
                 {#each visibleInlineNutriments as n}
                   {@const derived = (n.id === 'sodium' || n.id === 'salt') && isDerived(draft.nutrition, n.id)}
                   <label class="nutrient-row">
@@ -1456,14 +1459,13 @@
                     </span>
                     <span class="nutrient-input">
                       <input class="input" type="number" min="0" step="any"
-                        value={_getNutrient(n.id)}
+                        value={_getNutrient(draft.nutrition, n.id)}
                         on:input={(e) => _setNutrient(n.id, e.target.value)}
                         placeholder="0" />
                       <span class="nutrient-unit">{n.unit}</span>
                     </span>
                   </label>
                 {/each}
-                {/key}
               </div>
               <!-- Full-width ghost button under the nutrient grid,
                    matching NT FoodEditor's "Show all nutrients" spot.
@@ -1815,6 +1817,10 @@
   {/if}
 </Sheet>
 
+<!-- Where Scan Label's picture comes from (stacked on top of the main sheet). -->
+<ActionSheet bind:open={labelSourceOpen} layer={210} title={$_('pantry_item_sheet_ui.scan_label')} actions={labelSources}
+  on:select={e => scanLabel(e.detail.value === 'camera')} />
+
 <!-- Full-nutrient sub-sheet (stacked on top of the main sheet). -->
 {#if editing && draft}
   <Sheet bind:open={allNutrientsOpen} title={$_('pantry_item_sheet_ui.all_nutrients')} height="full">
@@ -1830,7 +1836,7 @@
           </span>
           <span class="nutrient-input">
             <input class="input" type="number" min="0" step="any"
-              value={_getNutrient(n.id)}
+              value={_getNutrient(draft.nutrition, n.id)}
               on:input={(e) => _setNutrient(n.id, e.target.value)}
               placeholder="0" />
             <span class="nutrient-unit">{n.unit}</span>

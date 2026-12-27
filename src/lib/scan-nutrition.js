@@ -8,65 +8,16 @@
  *
  * Usage:
  *
- *   const parsed = await scanNutritionLabel({ fileInput });
+ *   const image = await pickLabelPhoto(fromCamera); // label-photo.js
+ *   const parsed = image && await scanNutritionLabel({ image });
  *   if (parsed) applyToDraft(parsed);
  *
- * `fileInput` is only needed on web (the hidden `<input type=file
- * capture=environment>` element the caller must render). On native
- * (Capacitor), the Camera plugin drives capture instead.
- *
- * Returns the parsed JSON blob (or null if canceled / failed) so the
+ * Returns the parsed JSON blob (or null if it can't be read) so the
  * caller decides which fields to overwrite.
  */
-import { isNative } from './platform.js';
 import { callAI, callAIProxy } from './aiChat.js';
 import { get } from 'svelte/store';
 import { aiProvider, aiApiKey, aiModel, aiBaseUrl } from '../stores/settings.js';
-
-/**
- * Capture a photo of the label via the platform's camera path.
- * Native → @capacitor/camera at 80% quality, 1600px wide.
- * Web    → the caller's hidden file input with capture=environment.
- *
- * @param {HTMLInputElement | null} fileInput — required on web, ignored on native
- * @returns {Promise<{base64: string, mimeType: string} | null>}
- */
-export async function captureLabelPhoto(fileInput) {
-  if (isNative) {
-    try {
-      const { Camera, CameraResultType, CameraSource } = await import('@capacitor/camera');
-      const photo = await Camera.getPhoto({
-        quality: 80,
-        resultType: CameraResultType.Base64,
-        source: CameraSource.Camera,
-        width: 1600,
-      });
-      return { base64: photo.base64String, mimeType: `image/${photo.format || 'jpeg'}` };
-    } catch {
-      return null; // user canceled or camera unavailable
-    }
-  }
-  // Web fallback — resolve on the file input's change event.
-  if (!fileInput) return null;
-  return new Promise((resolve) => {
-    const handler = (e) => {
-      fileInput.removeEventListener('change', handler);
-      const file = e.target.files?.[0];
-      if (!file) { resolve(null); return; }
-      const reader = new FileReader();
-      reader.onload = () => {
-        const dataUrl = reader.result;
-        const m = /^data:([^;]+);base64,(.+)$/.exec(dataUrl);
-        if (!m) { resolve(null); return; }
-        resolve({ mimeType: m[1], base64: m[2] });
-      };
-      reader.readAsDataURL(file);
-    };
-    fileInput.addEventListener('change', handler);
-    fileInput.value = '';
-    fileInput.click();
-  });
-}
 
 const LABEL_PROMPT = [
   'Extract nutrition facts from this label image.',
@@ -124,18 +75,15 @@ function parseJsonFromReply(text) {
 }
 
 /**
- * Full flow: capture → prompt → parse. Returns the parsed JSON blob
- * (or null on cancel / failure). The caller decides which fields to
- * overwrite on the draft.
+ * Prompt, then parse. Returns the parsed JSON blob (or null on failure).
+ * The caller decides which fields to overwrite on the draft.
  *
  * @param {object} opts
- * @param {HTMLInputElement | null} opts.fileInput — hidden `<input>` for web capture (ignored on native)
+ * @param {{base64: string, mimeType: string}} opts.image: the label's picture
  * @param {boolean} opts.aiProxy — when true, route via server proxy (env-locked mode); when false, call provider directly
  * @returns {Promise<object | null>}
  */
-export async function scanNutritionLabel({ fileInput = null, aiProxy = false } = {}) {
-  const image = await captureLabelPhoto(fileInput);
-  if (!image || !image.base64) return null;
+export async function scanNutritionLabel({ image, aiProxy = false }) {
   const provider = get(aiProvider) || 'claude';
   const messages = buildLabelMessages(provider, image);
   const systemPrompt = 'You are a nutrition label parser. Return JSON only.';

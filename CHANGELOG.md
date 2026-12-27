@@ -10,6 +10,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Added
 
 - **All of CookTrace in Russian** ([#126](https://github.com/TraceApps/cooktrace/pull/126), by @pshakhmin). Pick Русский in Settings > Regional & Units, or it follows your browser or phone.
+- **Scan Label reads pictures you already have** ([nutritrace#354](https://github.com/TraceApps/nutritrace/issues/354), thanks @duplaja). On a phone or tablet it now asks for Camera or Gallery, so a screenshot or an earlier photo of a nutrition label fills in a pantry item too. Before, it only opened the camera.
 
 ### Fixed
 
@@ -17,6 +18,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **Saving a recalculated nutrition says how many ingredients counted.** It always said 0 of 0.
 - **"1.5 hours" imports as 90 minutes**, not 300, and "1h30" as 90, not 60.
 - **A teaspoon in a Russian recipe is not an hour timer.** "1 ч. л. соли" no longer offers a one-hour timer on the recipe page or the watch. Russian recipe times such as `1 ч 30 мин` and `1,5 часа` also import as written instead of as one minute.
+- **Nutrition fields show the new values at once.** After Scan Label, or after changing a serving size linked to its nutrition, a pantry item's fields kept the old numbers on screen until it was saved, though the right ones were stored.
+- **Closing the picture picker no longer leaves Scan Label spinning.** In the browser, its button stayed on "Scanning…" until the item was reopened.
+- **Scan Label sends a very large photo smaller.** In the browser it went out at full size, which some AI providers refuse.
 - **Searching for a brand and a product finds it on Open Food Facts.** "silk unsweetened almond milk" found nothing, and "great value whole milk" only a mozzarella, because Open Food Facts looks for all the words in the product's name and keeps the brand apart. The Pantry now looks for the brand too.
 - **Brands read properly in search results.** Open Food Facts ones showed as "xx:great-value" instead of "Great Value", and USDA ones named the company ("Danone US LLC") instead of the brand ("Silk"). A USDA search that names a brand also lists that brand's products first.
 - **The Android app stays clear of the status and navigation bars, and of the keyboard.** On Android 15 or later with an older Android System WebView, the top of each screen sat under the clock and battery icons, the bottom under the navigation bar, and the keyboard covered the field being typed in. The keyboard plugin was undoing the part of the app that keeps clear of them.

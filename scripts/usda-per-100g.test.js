@@ -103,9 +103,7 @@ test('the pantry sheet offers Refresh from USDA through the same apply as Refres
   assert.match(usda, /usda_needs_key/);
   assert.match(usda, /usda_offline/);
   assert.match(s, /on:click=\{downloadFromUSDA\}/);
-  // A refresh redraws the nutrient inputs, which read the numbers only when drawn.
-  assert.match(s.slice(s.indexOf('function _applyRefresh')), /nutritionRev\+\+/);
-  assert.match(s, /\{#key nutritionRev\}\s*\{#each visibleInlineNutriments as n\}/);
+  assert.match(s, /\{#each visibleInlineNutriments as n\}[\s\S]*?value=\{_getNutrient\(draft\.nutrition, n\.id\)\}/, 'the fields show the refreshed values');
   const en = JSON.parse(read('../src/i18n/en.json'));
   assert.equal(en.pantry_editor.actions.refresh_usda, 'Refresh from USDA');
   for (const k of ['not_found_usda', 'usda_needs_key', 'usda_offline']) assert.ok(en.pantry_sheet_extra.toast[k], k);
