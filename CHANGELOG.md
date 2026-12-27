@@ -7,6 +7,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+---
+
+## [1.5.0-dev05] - 2026-12-27 (pre-release)
+
 ### Added
 
 - **All of CookTrace in Russian** ([#126](https://github.com/TraceApps/cooktrace/pull/126), by @pshakhmin). Pick Русский in Settings > Regional & Units, or it follows your browser or phone.
@@ -14,6 +18,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
+- **Export JSON holds your recipes, and Import JSON brings them in.** On a server, Settings > Backup & Restore > Export JSON saved only your settings, whatever it said: no recipes, pantry, diary or shopping list. If you kept one as a backup, make a new one. It now holds everything of yours except pictures, passwords, keys and public links, and Import JSON adds a file to what you have, linked up as it was and never twice. It also works between a server and the Android app's Use Locally mode, where Import JSON used to replace everything on the phone while saying it wouldn't. Full Backup was not affected. [How it works](https://traceapps.github.io/docs/cooktrace/import/#portable-json-export-and-import)
+- **A restored Full Backup keeps track of email addresses not confirmed yet.** An address changed in Profile and not confirmed counted as confirmed after a restore.
+- **Restoring a backup made before v1.5.0 keeps each recipe's current version in its history.** Restored over recipes that already had a history, the version a recipe holds now was missing from it.
+- **More of Settings can be found by searching.** Words such as "time format", "session duration", "Italian" or "permission" found nothing or the wrong section.
 - **A pinch or a dash counts toward a recipe's nutrition** ([#113](https://github.com/TraceApps/cooktrace/issues/113), thanks @Neliel999). Recompute From Pantry left them out and offered Set N g/cup, which didn't help. Once the pantry item has a density, a pinch counts as 1/16 tsp and a dash as 1/8. On the label's serving weight, each pinch or dash had counted as a whole pantry serving (often 100 g). The shopping list still keeps them apart from teaspoons.
 - **Saving a recalculated nutrition says how many ingredients counted.** It always said 0 of 0.
 - **"1.5 hours" imports as 90 minutes**, not 300, and "1h30" as 90, not 60.
@@ -23,6 +31,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **Scan Label sends a very large photo smaller.** In the browser it went out at full size, which some AI providers refuse.
 - **Searching for a brand and a product finds it on Open Food Facts.** "silk unsweetened almond milk" found nothing, and "great value whole milk" only a mozzarella, because Open Food Facts looks for all the words in the product's name and keeps the brand apart. The Pantry now looks for the brand too.
 - **Brands read properly in search results.** Open Food Facts ones showed as "xx:great-value" instead of "Great Value", and USDA ones named the company ("Danone US LLC") instead of the brand ("Silk"). A USDA search that names a brand also lists that brand's products first.
+- **The Diary's year of cooking opens on today** where it is wider than the screen, instead of on a year ago, and its statistics load in the Android app's Use Locally mode.
+- **A missing picture is no longer saved as something else on the phone.** The server answered with the web app's page, which the Android app kept as the picture, so it stayed blank there even once the picture was back.
 - **The Android app stays clear of the status and navigation bars, and of the keyboard.** On Android 15 or later with an older Android System WebView, the top of each screen sat under the clock and battery icons, the bottom under the navigation bar, and the keyboard covered the field being typed in. The keyboard plugin was undoing the part of the app that keeps clear of them.
 - **The clock and battery icons stay readable in the Android app.** When the phone switched between light and dark with the app open, or the app was set to the other theme, they were black on dark or white on light until the app restarted. They now follow the theme the app is showing.
 
