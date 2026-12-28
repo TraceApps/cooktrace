@@ -1,1 +1,78 @@
-{}
+{
+  "nav": {
+    "recipes": "Rezepte",
+    "pantry": "Speisekammer",
+    "diary": "Kalender",
+    "shopping": "Einkaufen",
+    "manage": "Verwalten",
+    "settings": "Einstellungen"
+  },
+  "sync": {
+    "synced": "Synchronisiert",
+    "syncing": "Synchronisieren…",
+    "refused": "Dein Server akzeptierte nicht {what}: {reason}.",
+    "sign_out_anyway": "Trotzdem abmelden",
+    "switch_account_anyway": "Trotzdem anmelden",
+    "same_server_title": "Ist es derselbe Server?",
+    "same_server_yes": "Derselbe Server",
+    "same_server_no": "Anderer Server",
+    "account_check_failed_title": "Konnte deine Daten nicht öffnen",
+    "account_check_failed": "Dieses Gerät konnte nicht prüfen, welche Daten es enthält, weshalb nichts angezeigt wird. Probier es erneut oder melde dich ab.",
+    "sync_offline": "Abgemeldet",
+    "sync_failing": "Server nicht erreichbar",
+    "not_synced": "Noch nicht synchronisiert",
+    "retry": "Wiederholen",
+    "retrying": "Wiederhole…",
+    "error_title": "Synchronisation fehlgeschlagen",
+    "connection": {
+      "server_fallback": "Server",
+      "no_network_title": "Keine Netzwerkverbindung",
+      "cant_reach_title": "Kann {host} nicht erreichen",
+      "server_error": "Der Server antwortete mit HTTP {status}. Versuche es später nochmal.",
+      "mobile_data": "Du bist über mobile Daten verbunden. Dieser Server könnte dein WLAN oder VPN benötigen.",
+      "check_connection": "Prüfe deine WLAN, VPN oder Server.",
+      "saved_locally": "Deine Änderungen wurden lokal gespeichert und werden automatisch synchronisiert."
+    }
+  },
+  "routes": {
+    "recipes": {
+      "title": "Rezepte",
+      "search_placeholder": "Durchsuche Rezepte…",
+      "new_recipe": "Neues Rezept",
+      "empty_title": "Keine Rezepte bisher",
+      "empty_desc": "Erstelle dein erstes Rezept, um zu starten.",
+      "create_cta": "Erstelle ein Rezept",
+      "no_match": "Keine Rezepte gefunden zu \"{q}\"."
+    },
+    "pantry": {
+      "title": "Speisekammer",
+      "search_placeholder": "Speisekammer durchsuchen…",
+      "empty_title": "Speisekammer ist leer",
+      "empty_desc": "Füge Zutaten hinzu oder speichere ein Rezept. Jede verwendete Zutat wird automatisch der Speisekammer hinzugefügt.",
+      "add_item": "Eintrag hinzufügen",
+      "no_match": "Keine Ergebnisse für \"{q}\"."
+    },
+    "diary": {
+      "title": "Kalender",
+      "empty_title": "Noch nichts geloggt",
+      "empty_desc": "Markiere ein Rezept als gekocht auf der Rezeptseite, oder plane es für ein zukünftiges Datum.",
+      "plan_cook": "Essen planen",
+      "no_matches_title": "Keine Ergebnisse",
+      "no_matches_desc": "Keine Kalendereinträge für {name} im aktuellen Bereich gefunden.",
+      "this_recipe": "dieses Rezept",
+      "clear_filter": "Filter entfernen"
+    },
+    "shopping": {
+      "title": "Einkaufen",
+      "empty_title": "Liste ist leer",
+      "empty_desc": "Füge Einträge oben hinzu oder hole fehlende Zutaten aus einem Rezept.",
+      "add_from_recipe": "Aus Rezept hinzufügen",
+      "add_placeholder": "Eintrag hinzufügen…",
+      "group_by_label": "Gruppieren nach",
+      "group_by_recipe": "Nach Rezept",
+      "group_by_flat": "Flach",
+      "other": "Anderes",
+      "delete": "Löschen"
+    }
+  }
+}
