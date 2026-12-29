@@ -11,6 +11,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - **An imported recipe keeps its own language.** Trace could write one from a picture, a file, a scanned cookbook or a web page in English, whatever language it was in. It's now told to copy the recipe's words as they are. Thanks @ForgetfulMagnet (#127).
 - **The Recipes list stays as you left it when you open a recipe and come back.** The search, the filters and the tab were lost. They now stay until you leave Recipes or tap a recipe's category label. Thanks @sreich (#130, #131).
+- **Recipe categories work in the Android app.** Choosing one in Recipes showed an empty list, and a recipe didn't show the one it has.
 
 ---
 

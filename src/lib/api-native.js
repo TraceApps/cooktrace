@@ -128,7 +128,7 @@ function _fileToBase64(file) {
 
 // ── Row mappers (DB row → app object) ────────────────────────────────
 
-function _recipeFromRow(row) {
+function _recipeFromRow(row, catMap = null) {
   if (!row) return null;
   const out = { ...row };
   for (const f of JSON_FIELDS_RECIPE) {
@@ -137,7 +137,19 @@ function _recipeFromRow(row) {
   out.ingredients = _ingredientGroups(out.ingredients);
   out.imgUrl = resolveAssetUrl(out.img_url) || '';
   out.favorite = !!out.favorite;
+  // The joined category, as the server sends it: the list's filter, the
+  // recipe's label and Trace all read `recipe.category`.
+  if (catMap) out.category = catMap.get(out.category_id) || null;
   return out;
+}
+
+async function _recipeCategoryMap() {
+  const rows = await _query(
+    `SELECT id, name, slug, color FROM recipe_categories
+      WHERE user_id = ? AND deleted_at IS NULL`,
+    [LOCAL_USER_ID]
+  );
+  return new Map(rows.map(r => [r.id, r]));
 }
 
 async function _pantryCategoryMap() {
@@ -412,7 +424,8 @@ export const CtApiNative = {
     );
     const stock = await _stockSet();
     const pantryById = await _allergenPantry();
-    return rows.map(r => _withPantryMatch(_recipeFromRow(r), stock, pantryById));
+    const catMap = await _recipeCategoryMap();
+    return rows.map(r => _withPantryMatch(_recipeFromRow(r, catMap), stock, pantryById));
   },
 
   async getRecipe(id) {
@@ -420,7 +433,7 @@ export const CtApiNative = {
       `SELECT * FROM recipes WHERE id = ? AND deleted_at IS NULL`,
       [id]
     );
-    return _recipeFromRow(rows[0]);
+    return _recipeFromRow(rows[0], await _recipeCategoryMap());
   },
 
   async createRecipe(data) {
@@ -1597,7 +1610,8 @@ export const CtApiNative = {
       );
     const stock = await _stockSet();
     const pantryById = await _allergenPantry();
-    out.recipes = recipes.map(r => _withPantryMatch(_recipeFromRow(r), stock, pantryById));
+    const catMap = await _recipeCategoryMap();
+    out.recipes = recipes.map(r => _withPantryMatch(_recipeFromRow(r, catMap), stock, pantryById));
     out.recipe_count = out.recipes.length;
     return out;
   },
