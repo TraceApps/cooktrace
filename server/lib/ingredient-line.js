@@ -28,6 +28,8 @@ const DASHES = String.fromCharCode(0x2013, 0x2014);
 const NUM = '(?:\\d+\\s+\\d+\\/\\d+|\\d+\\/\\d+|\\d+(?:\\.\\d+)?)';
 // A quantity: a number, or a range of two ("4-5", "4 - 5", "1 to 2").
 const QTY_RX = new RegExp(`^(${NUM})(?:\\s*(?:-|[${DASHES}]|to)\\s*(${NUM}))?\\s+`, 'i');
+// The second number of a range with a decimal comma ("1,5 - 2,5 kg").
+const RANGE_COMMA_RX = new RegExp(`^(\\d+(?:\\.\\d+)?\\s*(?:-|[${DASHES}]|to)\\s*\\d+),(\\d{1,2})(?!\\d)`, 'i');
 
 // Sizes that describe one batch, not the ingredient.
 const SIZE_RX = /^(?:extra[- ]large|extra[- ]small|small|medium|large|jumbo|heaping|level|scant|generous|big)\b\s*/i;
@@ -38,10 +40,10 @@ const PACK_RX = /^(\d+(?:\.\d+)?\s*-?\s*(?:ounce|oz|gram|g|ml|milliliter|millili
 const PREP_RX = new RegExp('^(?:' + [
   'diced', 'chopped', 'minced', 'sliced', 'grated', 'shredded', 'peeled', 'cubed', 'halved', 'quartered',
   'crushed', 'torn', 'trimmed', 'seeded', 'cored', 'pitted', 'julienned', 'zested', 'juiced', 'beaten',
-  'whisked', 'melted', 'softened', 'cooled', 'chilled', 'drained', 'rinsed', 'washed', 'divided', 'sifted',
+  'whisked', 'melted', 'unsmoked', 'squeezed', 'blended', 'softened', 'cooled', 'chilled', 'drained', 'rinsed', 'washed', 'divided', 'sifted',
   'packed', 'toasted', 'cooked', 'thawed', 'mashed', 'cut', 'broken', 'separated', 'room temperature',
   'at room temperature', 'to taste', 'for serving', 'for garnish', 'for frying', 'as needed', 'optional',
-  'plus more', 'or more', 'about', 'roughly', 'finely', 'coarsely', 'thinly', 'thickly', 'freshly', 'lightly',
+  'plus more', 'plus extra', 'or more', 'only if', 'if needed', 'if desired', 'about', 'roughly', 'finely', 'coarsely', 'thinly', 'thickly', 'freshly', 'lightly',
   'well', 'very', 'cold', 'warm', 'hot', 'fresh', 'frozen', 'stems removed', 'skin on', 'skin off', 'bone in',
 ].map(w => w.replace(/ /g, '\\s+')).join('|') + ')\\b', 'i');
 
@@ -58,6 +60,9 @@ export function parseIngredientLine(line) {
 
   // Anything in parentheses is a note ("(divided)", "(15-ounce)").
   let working = line.trim().replace(/\s*\(([^)]+)\)/g, (_, n) => { note = _addNote(note, n); return ''; }).trim();
+
+  // A decimal comma ("1,5 kg"); three digits after it are thousands ("1,000 g").
+  working = working.replace(/^(\d+),(\d{1,2})(?!\d)/, '$1.$2').replace(RANGE_COMMA_RX, '$1.$2');
 
   // Vulgar fractions as text ("1½" → "1 1/2"), "1 and 1/2" → "1 1/2",
   // and a metric unit written onto its number ("320g" → "320 g").

@@ -3286,6 +3286,20 @@
     "previous": "Previous",
     "next": "Next"
   },
+  "paste_recipe": {
+    "button": "Paste",
+    "title_ingredients": "Paste Ingredients",
+    "title_steps": "Paste Steps",
+    "hint": "Paste a list or a whole recipe. Ingredients, sections and steps each go to their place.",
+    "text": "Text to paste",
+    "ph_ingredients": "For the sauce:\n2 tbsp olive oil\n1 onion, finely chopped\n\nFor the pasta:\n400 g spaghetti",
+    "ph_steps": "1. Chop the onion.\n2. Cook it in the oil until soft.",
+    "make_section": "Make This a Section",
+    "make_ingredient": "Make This an Ingredient",
+    "nothing": "No ingredients or steps found in this text.",
+    "left_out": "Left out: {names}",
+    "add": "Add to Recipe"
+  },
   "recipe_editor_ui": {
     "gone": "This recipe was deleted on another device, so changes here can't be saved.",
     "loading_pantry": "Loading pantry…",

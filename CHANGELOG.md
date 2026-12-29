@@ -7,10 +7,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+
+- **Paste a whole list of ingredients or steps into a recipe.** Paste in the recipe editor sorts it for you: section names, amounts, units and notes for ingredients, titles and text for steps. A whole recipe works too, each part in its place, and you see the result before adding it. It needs no AI and works offline. Thanks @ForgetfulMagnet (#128).
+
 ### Fixed
 
 - **An imported recipe keeps its own language.** Trace could write one from a picture, a file, a scanned cookbook or a web page in English, whatever language it was in. It's now told to copy the recipe's words as they are. Thanks @ForgetfulMagnet (#127).
 - **The Recipes list stays as you left it when you open a recipe and come back.** The search, the filters and the tab were lost. They now stay until you leave Recipes or tap a recipe's category label. Thanks @sreich (#130, #131).
+- **Ingredient lines with a decimal comma are read right.** "1,5 kg" now becomes 1.5 kg in every import.
 - **Recipe categories work in the Android app.** Choosing one in Recipes showed an empty list, and a recipe didn't show the one it has.
 
 ---

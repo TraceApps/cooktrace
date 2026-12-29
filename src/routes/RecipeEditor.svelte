@@ -19,6 +19,7 @@
   import RichTextEditor from '../components/ui/RichTextEditor.svelte';
   import MarkdownToolbar from '../components/ui/MarkdownToolbar.svelte';
   import Combobox from '../components/ui/Combobox.svelte';
+  import PasteRecipeDialog from '../components/recipe/PasteRecipeDialog.svelte';
   import IngredientNameField from '../components/recipe/IngredientNameField.svelte';
   import ActionSheet from '../components/ui/ActionSheet.svelte';
   import { NUTRIMENTS, DEFAULT_VISIBLE_NUTRIMENT_IDS, asCustomNutriments } from '../lib/nutriments.js';
@@ -783,6 +784,33 @@
     }
     ingredientGroups = ingredientGroups;
   }
+
+  // Paste a list or a method (#128). It goes after what's here; only rows
+  // nobody has filled in give way.
+  let pasteOpen = false;
+  let pasteStart = 'ingredients';
+  function openPaste(start) { pasteStart = start; pasteOpen = true; }
+  function addPasted({ detail }) {
+    if (detail.groups.length) {
+      const filled = (i) => i.qty || i.unit || i.name?.trim() || i.note;
+      const next = ingredientGroups.map(g => ({ ...g, items: g.items.filter(filled) }));
+      if (next.length === 1 && !next[0].name && !next[0].items.length) next.pop();
+      for (const g of detail.groups) {
+        const items = g.items.map(i => ({ ..._blankIngredient(), ...i }));
+        const last = next[next.length - 1];
+        if (!g.name && last) last.items = [...last.items, ...items];
+        else next.push({ name: g.name, items });
+      }
+      ingredientGroups = next;
+    }
+    if (detail.steps.length) {
+      steps = [
+        ...steps.filter(s => s.title?.trim() || s.text?.trim() || s.imgUrl || s.refIds?.length),
+        ...detail.steps.map(s => ({ ...s, refIds: [], imgUrl: '' })),
+      ];
+    }
+  }
+
   function addStep() { steps = [...steps, { title: '', text: '', refIds: [], imgUrl: '' }]; }
 
   // Toggle whether a given ingredient id is linked from step `si`.
@@ -1256,8 +1284,11 @@
               <button class="btn btn-secondary add-btn" on:click={() => addIngredient(ingredientGroups.length - 1)}>
                 <span class="material-symbols-rounded">add</span> {$_('editor.add_ingredient')}
               </button>
-              <button class="btn btn-secondary add-btn pantry-add-btn" on:click={() => openPantryPicker(ingredientGroups.length - 1)}>
+              <button class="btn btn-secondary add-btn" on:click={() => openPantryPicker(ingredientGroups.length - 1)}>
                 <span class="material-symbols-rounded">kitchen</span> {$_('recipe_editor_ui.add_from_pantry')}
+              </button>
+              <button class="btn btn-secondary add-btn" on:click={() => openPaste('ingredients')}>
+                <span class="material-symbols-rounded">content_paste</span> {$_('paste_recipe.button')}
               </button>
             </div>
           </section>
@@ -1377,9 +1408,14 @@
                 </div>
               </div>
             {/each}
-            <button class="btn btn-secondary add-btn" on:click={addStep}>
-              <span class="material-symbols-rounded">add</span> {$_('editor.add_step')}
-            </button>
+            <div class="ing-add-row">
+              <button class="btn btn-secondary add-btn" on:click={addStep}>
+                <span class="material-symbols-rounded">add</span> {$_('editor.add_step')}
+              </button>
+              <button class="btn btn-secondary add-btn" on:click={() => openPaste('steps')}>
+                <span class="material-symbols-rounded">content_paste</span> {$_('paste_recipe.button')}
+              </button>
+            </div>
           </section>
           </div><!-- /.editor-grid -->
 
@@ -1543,6 +1579,8 @@
      typed string; we open this so the user can pick a color before the
      row is written. Confirm calls back into the combobox so its display
      value updates atomically. -->
+<PasteRecipeDialog bind:open={pasteOpen} start={pasteStart} on:add={addPasted} />
+
 {#if pantryPickerOpen}
   <div class="cat-modal-backdrop" on:click={closePantryPicker} use:closeOnBack={closePantryPicker}>
     <div class="cat-modal pantry-picker-modal" on:click|stopPropagation>
@@ -2056,14 +2094,14 @@
     color: var(--text-3); font-size: 13px;
     padding: 24px; text-align: center; margin: 0;
   }
-  .pantry-add-btn { margin-left: 6px; }
 
-  /* One global Add row beneath all ingredient sections. Inline-flex so
-     the two buttons sit side-by-side; the pantry-add-btn already has
-     its 6px margin so we don't add gap here. */
+  /* One row of buttons beneath all ingredient sections, and one beneath
+     the steps; they wrap on a phone. */
   .ing-add-row {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
+    gap: 0 6px;
     margin-top: 8px;
   }
 
