@@ -8,7 +8,6 @@
   import { _ } from 'svelte-i18n';
   import { NtApi } from '../lib/api.js';
   import { recipeBaseOf } from '../lib/offline-edits.js';
-  import { clear as clearRecipeSearch } from '../lib/recipe-search.js';
   import { showError, showSuccess } from '../stores/toast.js';
   import { resolveAssetUrl, isNative } from '../lib/platform.js';
   import { CtApiNative } from '../lib/api-native.js';
@@ -1013,7 +1012,6 @@
         ? await NtApi.updateRecipe(id, payload)
         : await NtApi.createRecipe(payload);
 
-      if (!isEdit) clearRecipeSearch();
       showSuccess(isEdit ? $_('done.recipe_saved') : $_('done.recipe_created'));
       _clearDraft();
       push(`/recipes/${saved.id}`);

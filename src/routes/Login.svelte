@@ -11,6 +11,7 @@
   import { _ } from 'svelte-i18n';
   import { apiUrl, isNative, getServerUrl, setAuthToken, resolveAssetUrl, iconUrl } from '../lib/platform.js';
   import { isShortcutHash } from '../lib/app-shortcut.js';
+  import { clearListAddress } from '../lib/recipe-list-state.js';
 
   import { get } from 'svelte/store';
   import { responseJson, discoverSignIn, openSso, serverProblemText, webPageError, checkPagesCanRead, leaveServer } from '../lib/server-signin.js';
@@ -105,6 +106,7 @@
       retrying = false;
     }
   }
+  onMount(() => clearListAddress());
   onMount(() => {
     const backOnline = () => { if (get(authUnreachable)) retryServer(); };
     window.addEventListener('online', backOnline);

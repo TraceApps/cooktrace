@@ -28,7 +28,7 @@
   import { pickerAccept, fileMatchesAccept } from '../lib/file-accept.js';
 
   import { foldText } from '../lib/search-text.js';
-  import { keep as keepSearch, restore as restoreSearch, clear as clearRecipeSearch, onClear as onRecipeSearchClear } from '../lib/recipe-search.js';
+  import { keep as keepList, restore as restoreList, listUrl, returnUrl } from '../lib/recipe-list-state.js';
   import AllergenChips from '../components/allergens/AllergenChips.svelte';
   import { household } from '../stores/settings.js';
   import { cardAllergens, cleanHousehold, conflicts, hasConflict, avoids } from '../lib/allergens.js';
@@ -140,7 +140,6 @@
         } else {
           showSuccess($_('recipes_page.toast.archive_imported', { values: { count } }));
         }
-        if (count > 0) clearRecipeSearch();
         await load();
       } else if (result?.skipped) {
         // Already in the catalog: nothing was written, so open the
@@ -159,7 +158,6 @@
         } else {
           showSuccess($_('recipes_page.toast.recipe_imported'));
         }
-        clearRecipeSearch();
         push(`/recipes/${created.id}`);
       }
     } catch (e) {
@@ -609,16 +607,15 @@
   let loading = true;
   let loadError = null;
   // The list page is rebuilt on every route (App.svelte's {#key $location}),
-  // so the search text is kept in lib/recipe-search.js while a recipe or
-  // another Recipes page is open.
-  const _hash = typeof window !== 'undefined' ? window.location.hash : '';
-  const _savedSearch = restoreSearch();
-  // A Shared search needs view=shared in the address for load() to come back
-  // to that tab (a recipe's close button lands on the bare list).
-  if (_savedSearch?.view === 'shared' && (_hash === '#/recipes' || _hash === '#/')) {
-    window.history.replaceState(window.history.state, '', '#/recipes?view=shared');
+  // so its search, filters and tab are kept in lib/recipe-list-state.js while
+  // a recipe or another Recipes page is open. The tab and the category are
+  // read from the address, so they're put back there first.
+  const _kept = restoreList();
+  if (typeof window !== 'undefined') {
+    const back = returnUrl(window.location.hash, _kept);
+    if (back) window.history.replaceState(window.history.state, '', back);
   }
-  let query = _savedSearch?.query || '';
+  let query = _kept?.query || '';
 
   // View mode toggle: 'recipes' / 'cookbooks' / 'shared'. Reflected in
   // the URL via `?view=...` so deep-links and back-navigation land in
@@ -683,13 +680,13 @@
   // Category filter: driven by a clickable chip row OR a `?category=<slug>`
   // hash-query param (RecipeView's category pill links here).
   let categories = [];
-  let activeCategorySlug = '';
+  let activeCategorySlug = _readCategoryFromHash();
   // Favorites toggle: first chip in the filter row. Independent of the
   // category filter (you can be filtering both Favorites + Dinner).
-  let favoritesOnly = false;
+  let favoritesOnly = _kept?.favoritesOnly || false;
   // "Safe for Everyone": only recipes no one in the household has to
   // avoid (lib/allergens.js). Offered once someone avoids something.
-  let safeOnly = false;
+  let safeOnly = _kept?.safeOnly || false;
   $: householdMembers = cleanHousehold($household);
   $: hasAvoids = householdMembers.some(m => avoids(m).size > 0 || m.other_allergies?.length > 0);
   $: if (!hasAvoids) safeOnly = false;
@@ -711,13 +708,7 @@
   }
   function _writeUrl() {
     if (typeof window === 'undefined') return;
-    const base = '#/recipes';
-    const params = new URLSearchParams();
-    if (viewMode === 'cookbooks') params.set('view', 'cookbooks');
-    if (viewMode === 'shared') params.set('view', 'shared');
-    if (activeCategorySlug) params.set('category', activeCategorySlug);
-    const qs = params.toString();
-    const next = qs ? `${base}?${qs}` : base;
+    const next = listUrl({ view: viewMode, category: activeCategorySlug });
     if (window.location.hash !== next && window.location.hash !== next.slice(1)) {
       window.history.replaceState(window.history.state, '', next);
     }
@@ -737,17 +728,19 @@
     _writeUrl();
   }
 
-  // Saved only while the address is the list's own: a page fading out after a
-  // tab change must not put back a search App.svelte has just dropped.
+  // Kept only while the address is the list's own: a page fading out after a
+  // tab change must not put back what App.svelte has just forgotten.
   const _isList = (loc) => loc === '/' || loc === '/recipes' || loc === '/recipes/';
-  $: if (_isList($location)) keepSearch({ query, view: viewMode });
+  $: if (_isList($location)) {
+    keepList({ query, favoritesOnly, safeOnly, view: viewMode, category: activeCategorySlug, sharedCategory: sharedCategorySlug });
+  }
 
   // Shared-view filter state. Independent category chip so it can be
   // scoped to just the categories the shared recipes actually use
   // (asking a user to filter Shared by 30 of their own categories,
   // none of which apply, would be noise). Search + sort reuse the
   // recipes-tab state so switching tabs preserves them.
-  let sharedCategorySlug = '';
+  let sharedCategorySlug = _kept?.sharedCategory || '';
   $: sharedCategories = (() => {
     const seen = new Map();
     for (const r of sharedRecipes) {
@@ -873,10 +866,18 @@
       if (cookbooksRes || !quiet) cookbooks = cookbooksRes || [];
       if (sharedRes || !quiet) sharedRecipes = sharedRes || [];
       if (sharedCbRes || !quiet) sharedCookbooks = sharedCbRes || [];
-      activeCategorySlug = _readCategoryFromHash();
-      viewMode = _readViewFromHash();
+      // Not after a sync: tapping the Recipes tab clears the address but not
+      // what's shown, and a sync must not change the filter by itself.
+      if (!quiet) {
+        activeCategorySlug = _readCategoryFromHash();
+        viewMode = _readViewFromHash();
+      }
+      // Only when the shared recipes were read: with no connection they
+      // can't be, and that isn't the same as having none.
+      // A kept filter for a category no shared recipe has any more has no chip.
+      if (sharedRes && sharedCategorySlug && !sharedRecipes.some(r => r.category?.slug === sharedCategorySlug)) sharedCategorySlug = '';
       // A Shared tab with nothing in it has no button to switch away with.
-      if (viewMode === 'shared' && sharedRecipes.length === 0 && _isList($location)) {
+      if (sharedRes && viewMode === 'shared' && sharedRecipes.length === 0 && _isList($location)) {
         viewMode = 'recipes';
         _writeUrl();
       }
@@ -899,7 +900,6 @@
     }
   }
   onMount(() => { load(); });
-  onMount(() => onRecipeSearchClear(() => { query = ''; }));
   // A sync that brought changes down (the first one after signing in
   // included) shows them here at once.
   onMount(() => onSyncChanges(() => load({ quiet: true })));
@@ -1311,7 +1311,7 @@
          there's anything to look at in any of the three views. The
          Shared segment only appears once at least one recipe has
          been shared with the user. -->
-    {#if recipes.length > 0 || cookbooks.length > 0 || sharedRecipes.length > 0}
+    {#if recipes.length > 0 || cookbooks.length > 0 || sharedRecipes.length > 0 || viewMode === 'shared'}
       <div class="view-toggle" role="radiogroup" aria-label={$_('recipes_ui.view')}
         bind:this={vtContainer}
         style="--vt-pill-x:{vtPillX}px; --vt-pill-w:{vtPillW}px">
@@ -1324,7 +1324,7 @@
           {$_('routes.recipes.title')}
           <span class="vt-count">{recipes.length}</span>
         </button>
-        {#if sharedRecipes.length > 0}
+        {#if sharedRecipes.length > 0 || viewMode === 'shared'}
           <!-- Shared sits between Recipes and Cookbooks: closer to
                "my recipes" mentally, since these are things I cook
                from. Cookbooks are curated collections, further right. -->
