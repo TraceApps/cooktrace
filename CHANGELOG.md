@@ -10,6 +10,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Fixed
 
 - **An imported recipe keeps its own language.** Trace could write one from a picture, a file, a scanned cookbook or a web page in English, whatever language it was in. It's now told to copy the recipe's words as they are. Thanks @ForgetfulMagnet (#127).
+- **The Recipes search stays when you open a recipe and come back.** It stays while in Recipes (Shared included) until you add a recipe, tap a recipe's category label, leave Recipes, or the account changes.
 
 ---
 

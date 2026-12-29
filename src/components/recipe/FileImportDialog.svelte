@@ -25,6 +25,7 @@
   import { fade } from 'svelte/transition';
   import { push } from 'svelte-spa-router';
   import { mutatingAuthHeaders } from '../../lib/api.js';
+  import { clear as clearRecipeSearch } from '../../lib/recipe-search.js';
   import { formatDuration } from '../../lib/duration.js';
   import {
     aiEnabled, aiProvider, aiApiKey, aiModel, aiBaseUrl,
@@ -352,6 +353,7 @@ Rules:
         return;
       }
       createdRecipe = data.recipe;
+      if (createdRecipe) clearRecipeSearch();
       phase = 'done';
     } catch (e) {
       phase = 'error';

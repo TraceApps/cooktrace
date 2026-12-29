@@ -3,6 +3,7 @@
   import { failed } from '../lib/messages.js';
   import { closeOnBack } from '../lib/back-stack.js';
   import { push } from 'svelte-spa-router';
+  import { forget as forgetRecipeSearch } from '../lib/recipe-search.js';
 
   // Close: always navigates to /recipes. An earlier revision tried to
   // use window.history.back() so opening from Diary / Cookbook would
@@ -1302,7 +1303,7 @@
         {#if recipe.category}
           <button class="category-pill" dir="auto"
             style={recipe.category.color ? `--cat-color:${recipe.category.color}` : ''}
-            on:click={() => push(`/recipes?category=${recipe.category.slug}`)}
+            on:click={() => { forgetRecipeSearch(); push(`/recipes?category=${recipe.category.slug}`); }}
             title={$_('recipe_view_ui.filter_by_category', { values: { name: recipe.category.name } })}>
             {recipe.category.name}
           </button>

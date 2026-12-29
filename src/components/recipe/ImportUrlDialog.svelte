@@ -22,6 +22,7 @@
   import { fade } from 'svelte/transition';
   import { push } from 'svelte-spa-router';
   import { NtApi, mutatingAuthHeaders } from '../../lib/api.js';
+  import { clear as clearRecipeSearch } from '../../lib/recipe-search.js';
   import { showSuccess, showError, showInfo } from '../../stores/toast.js';
   import { portal } from '../../lib/portal.js';
 
@@ -118,6 +119,7 @@
         }
         return;
       }
+      clearRecipeSearch();
       const stepCount = (created.steps || []).reduce((n, s) => n + (s?.text ? 1 : 0), 0);
       if (stepCount === 0) {
         showError($_('import_url_dialog.toast.imported_no_steps'));
@@ -199,6 +201,8 @@
       saveFailures = data.failed || [];
       phase = 'done';
       if (savedRecipes.length > 0) {
+        // A skipped duplicate is listed too, with no recipe row: nothing was added.
+        if (savedRecipes.some(r => r.recipe)) clearRecipeSearch();
         showSuccess($_('settings_import_ct.toast_imported', { values: { count: savedRecipes.length } }));
       }
     } catch (e) {

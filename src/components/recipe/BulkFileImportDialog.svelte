@@ -30,6 +30,7 @@
   import { KEEP_LANGUAGE } from '../../../server/lib/import-language.js';
   import { callAI, TOOLS, AI_DEFAULT_MODELS, OUT_OF_ROUNDS_CODE, EMPTY_REPLY_CODE } from '../../lib/aiChat.js';
   import { mutatingAuthHeaders } from '../../lib/api.js';
+  import { clear as clearRecipeSearch } from '../../lib/recipe-search.js';
 
   export let open = false;
   export let envLocked = false;
@@ -301,6 +302,8 @@ ${textPayload.text}
       }
       savedRecipes = data.recipes || [];
       saveFailures = data.failed || [];
+      // A skipped duplicate is listed too, with no recipe row: nothing was added.
+      if (savedRecipes.some(r => r.recipe)) clearRecipeSearch();
       phase = 'done';
     } catch (e) {
       phase = 'error';

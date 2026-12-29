@@ -10,6 +10,7 @@
   import { handleBack } from './lib/back-stack.js';
   import Router, { location, replace } from 'svelte-spa-router';
   import { HOME_TAB, isHomeTab, trackTabDepth } from './lib/tab-nav.js';
+  import { forget as forgetRecipeSearch, isRecipesSection } from './lib/recipe-search.js';
 
   import BottomNav from './components/layout/BottomNav.svelte';
   import Sidebar   from './components/layout/Sidebar.svelte';
@@ -238,6 +239,9 @@
   const AUTH_BYPASS = ['/forgot-password', '/reset-password', '/accept-invite'];
   const NAV_HIDDEN = ['/wizard', '/profile', '/recipes/', '/pantry/', '/cookbooks/', '/r/'];
   $: showNav       = !NAV_HIDDEN.some(p => $location.startsWith(p)) && !AUTH_BYPASS.includes($location);
+  // The Recipes list's search lives for as long as the person stays in the
+  // Recipes section; another tab starts it fresh (lib/recipe-search.js).
+  $: if (!isRecipesSection($location)) forgetRecipeSearch();
 
   let _viewportW = typeof window !== 'undefined' ? window.innerWidth : 1024;
   if (typeof window !== 'undefined') {
@@ -736,6 +740,7 @@
   // one's values.
   $: _settingsFor = $currentUser?.id ?? null;
   $: _settingsFor, reloadSettingStores();
+  $: _settingsFor, forgetRecipeSearch();
   $: _accountId = isNative && getNativeMode() === 'server' && $currentUser?.id != null ? $currentUser.id : null;
   $: if (_accountId != null) _checkAccount();
   $: accountReady = _accountId == null || accountReadyFor($accountGate, _accountId);

@@ -48,6 +48,7 @@
   import { confirmDialog } from '../../stores/confirmDialog.js';
   import { portal } from '../../lib/portal.js';
   import { NtApi } from '../../lib/api.js';
+  import { clear as clearRecipeSearch } from '../../lib/recipe-search.js';
   import { isNative } from '../../lib/platform.js';
   import { onBackInView } from '../../lib/sync-refresh.js';
   import { callAI, callAIProxy, RELAY_MISSING, TOOLS, TOOL_SKIPPED, setToolHandler, AI_DEFAULT_MODELS } from '../../lib/aiChat.js';
@@ -648,6 +649,7 @@
               applyTags:   args?.apply_tags === true,
             };
             const created = await NtApi.scrapeRecipe(url, opts);
+            if (created && !created.skipped) clearRecipeSearch();
             return { ok: true, recipe: { id: created.id, name: created.name, source_url: created.source_url } };
           } catch (e) { return { error: e.message || 'Could not import' }; }
         }
@@ -671,6 +673,7 @@
               notes: args.notes || null,
             };
             const created = await NtApi.createRecipe(payload);
+            clearRecipeSearch();
             return { ok: true, recipe: { id: created.id, name: created.name } };
           } catch (e) { return { error: e.message || 'Failed' }; }
         }

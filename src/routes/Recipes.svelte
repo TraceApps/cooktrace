@@ -5,7 +5,7 @@
   import { onMount, tick } from 'svelte';
   import { fold } from '../lib/fold.js';
   import { columnsAcrossFold, gridTemplateAcrossFold, columnForIndex } from '../lib/fold-core.js';
-  import { push, replace, querystring } from 'svelte-spa-router';
+  import { push, replace, querystring, location } from 'svelte-spa-router';
   import { shortcutFromQuery, shortcutTarget } from '../lib/app-shortcut.js';
   import { fade } from 'svelte/transition';
   import { _ } from 'svelte-i18n';
@@ -28,6 +28,7 @@
   import { pickerAccept, fileMatchesAccept } from '../lib/file-accept.js';
 
   import { foldText } from '../lib/search-text.js';
+  import { keep as keepSearch, restore as restoreSearch, clear as clearRecipeSearch, onClear as onRecipeSearchClear } from '../lib/recipe-search.js';
   import AllergenChips from '../components/allergens/AllergenChips.svelte';
   import { household } from '../stores/settings.js';
   import { cardAllergens, cleanHousehold, conflicts, hasConflict, avoids } from '../lib/allergens.js';
@@ -139,6 +140,7 @@
         } else {
           showSuccess($_('recipes_page.toast.archive_imported', { values: { count } }));
         }
+        if (count > 0) clearRecipeSearch();
         await load();
       } else if (result?.skipped) {
         // Already in the catalog: nothing was written, so open the
@@ -157,6 +159,7 @@
         } else {
           showSuccess($_('recipes_page.toast.recipe_imported'));
         }
+        clearRecipeSearch();
         push(`/recipes/${created.id}`);
       }
     } catch (e) {
@@ -605,13 +608,23 @@
   let sharedRecipes = [];
   let loading = true;
   let loadError = null;
-  let query = '';
+  // The list page is rebuilt on every route (App.svelte's {#key $location}),
+  // so the search text is kept in lib/recipe-search.js while a recipe or
+  // another Recipes page is open.
+  const _hash = typeof window !== 'undefined' ? window.location.hash : '';
+  const _savedSearch = restoreSearch();
+  // A Shared search needs view=shared in the address for load() to come back
+  // to that tab (a recipe's close button lands on the bare list).
+  if (_savedSearch?.view === 'shared' && (_hash === '#/recipes' || _hash === '#/')) {
+    window.history.replaceState(window.history.state, '', '#/recipes?view=shared');
+  }
+  let query = _savedSearch?.query || '';
 
   // View mode toggle: 'recipes' / 'cookbooks' / 'shared'. Reflected in
   // the URL via `?view=...` so deep-links and back-navigation land in
   // the right tab. The 'shared' segment only renders when the user has
   // at least one recipe shared with them.
-  let viewMode = 'recipes';
+  let viewMode = _readViewFromHash();
 
   // View-toggle pill geometry: measured from the active button's
   // actual layout so the pill sizes correctly even when buttons have
@@ -701,6 +714,7 @@
     const base = '#/recipes';
     const params = new URLSearchParams();
     if (viewMode === 'cookbooks') params.set('view', 'cookbooks');
+    if (viewMode === 'shared') params.set('view', 'shared');
     if (activeCategorySlug) params.set('category', activeCategorySlug);
     const qs = params.toString();
     const next = qs ? `${base}?${qs}` : base;
@@ -722,6 +736,11 @@
     }
     _writeUrl();
   }
+
+  // Saved only while the address is the list's own: a page fading out after a
+  // tab change must not put back a search App.svelte has just dropped.
+  const _isList = (loc) => loc === '/' || loc === '/recipes' || loc === '/recipes/';
+  $: if (_isList($location)) keepSearch({ query, view: viewMode });
 
   // Shared-view filter state. Independent category chip so it can be
   // scoped to just the categories the shared recipes actually use
@@ -856,6 +875,11 @@
       if (sharedCbRes || !quiet) sharedCookbooks = sharedCbRes || [];
       activeCategorySlug = _readCategoryFromHash();
       viewMode = _readViewFromHash();
+      // A Shared tab with nothing in it has no button to switch away with.
+      if (viewMode === 'shared' && sharedRecipes.length === 0 && _isList($location)) {
+        viewMode = 'recipes';
+        _writeUrl();
+      }
       // Explicit re-measure after the toggle buttons render: the
       // reactive measurement above can fire while buttons are still
       // mounting (the `{#if recipes.length || ...}` gate flips true
@@ -875,6 +899,7 @@
     }
   }
   onMount(() => { load(); });
+  onMount(() => onRecipeSearchClear(() => { query = ''; }));
   // A sync that brought changes down (the first one after signing in
   // included) shows them here at once.
   onMount(() => onSyncChanges(() => load({ quiet: true })));
