@@ -27,6 +27,7 @@
   } from '../../stores/settings.js';
   import { showSuccess, showError } from '../../stores/toast.js';
   import { portal } from '../../lib/portal.js';
+  import { KEEP_LANGUAGE } from '../../../server/lib/import-language.js';
   import { callAI, TOOLS, AI_DEFAULT_MODELS, OUT_OF_ROUNDS_CODE, EMPTY_REPLY_CODE } from '../../lib/aiChat.js';
   import { mutatingAuthHeaders } from '../../lib/api.js';
 
@@ -214,10 +215,11 @@ Rules:
 - Pull a clean recipe name.
 - Ingredients: split into qty / unit / name / note. Qty stays as a string ("1", "1/2", "1 1/2").
 - Steps: numbered. Use a short title only when the source has one.
+- ${KEEP_LANGUAGE}
 - Don't fabricate. If a field isn't visible, omit it.`;
     const userMsg = {
       role: 'user',
-      content: `Please import the recipe below.
+      content: `Please import the recipe below. ${KEEP_LANGUAGE}
 
 ----- BEGIN RECIPE TEXT -----
 ${textPayload.text}

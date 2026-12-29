@@ -69,6 +69,9 @@ Optional manual total override (null = auto). Importers pick up distinct Total f
 ### ~~Kitchen Gear~~ *(done, Phase 11)*
 `tools` data renamed in the UI, lifted out of the chip row into its own checklist component (icon-mapped) under Ingredients in the left column. Schema.org `tool` field wired through the importer.
 
+### Translate a recipe
+A Translate action in a recipe's menu, starting on the app's language: a preview, then Save as Copy or Replace, with the original kept in the recipe's history. Only the text changes; amounts, units, times, pictures and pantry links stay. Import screens get one line, "Language: Keep Original", to translate on the way in, and it remembers the last choice. Uses the AI you set up for Trace, a local model included.
+
 ### Sticky ingredients column boundaries
 Avoid header overlap on certain viewport heights.
 

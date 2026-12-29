@@ -42,7 +42,7 @@ export function registerCreateRecipe(server, { userId }) {
         'Add a new recipe. Requires confirm=true. Ingredients are a flat list of ' +
         '{name, qty, unit, note} objects (no need to group them). Steps are a plain ' +
         'list of instruction strings, one per step. nutrition: per-serving values, as the source ' +
-        'states them.',
+        'states them. Keep a recipe in its own language unless the user asks for a translation.',
       inputSchema: {
         confirm:      z.boolean(),
         name:         z.string().min(1).max(200),

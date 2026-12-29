@@ -15,6 +15,7 @@ import { fetchChecked, serviceBase } from './ssrf-guard.js';
 import { openAIBase } from './openai-chat-params.js';
 import { contentText } from './trace-reply.js';
 import { AI_DEFAULT_MODELS, modelFor } from './ai-models.js';
+import { KEEP_LANGUAGE } from './import-language.js';
 
 // Cap the HTML payload sent to the LLM. Recipes virtually never need
 // more than this; oversized pages get truncated.
@@ -46,6 +47,7 @@ Rules:
 - Output JSON ONLY. No markdown fences. No commentary.
 - Group ingredients into one section by default with name "". Use multiple sections only if the page clearly has them (e.g. "For the sauce", "For the dough").
 - Numbers are numbers, not strings. Times in minutes (integer).
+- ${KEEP_LANGUAGE}
 - If you can't find a value, use null. Don't invent.
 - If the page is not a recipe at all, return: {"error": "not a recipe"}`;
 
@@ -99,7 +101,7 @@ export async function aiExtractRecipe(html, sourceUrl, aiCfg) {
     throw new Error('AI not configured');
   }
   const condensed = _condenseHtml(html, sourceUrl);
-  const userPrompt = `Source URL: ${sourceUrl || '(unknown)'}\n\nExtract the recipe from this page:\n\n${condensed}`;
+  const userPrompt = `Source URL: ${sourceUrl || '(unknown)'}\n\nExtract the recipe from this page. ${KEEP_LANGUAGE}\n\n${condensed}`;
   const text = await _callProvider(aiCfg, _SYS_PROMPT, userPrompt);
   const json = _parseJsonish(text);
   if (!json || typeof json !== 'object') throw new Error('AI returned no recipe');

@@ -7,6 +7,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **An imported recipe keeps its own language.** Trace could write one from a picture, a file, a scanned cookbook or a web page in English, whatever language it was in. It's now told to copy the recipe's words as they are. Thanks @ForgetfulMagnet (#127).
+
 ---
 
 ## [1.5.0-dev07] - 2026-12-27 (pre-release)

@@ -31,6 +31,7 @@
   } from '../../stores/settings.js';
   import { showError, showSuccess } from '../../stores/toast.js';
   import { portal } from '../../lib/portal.js';
+  import { KEEP_LANGUAGE } from '../../../server/lib/import-language.js';
   import { callAI, TOOLS, AI_DEFAULT_MODELS, OUT_OF_ROUNDS_CODE, EMPTY_REPLY_CODE } from '../../lib/aiChat.js';
 
   export let open = false;
@@ -178,6 +179,7 @@ Rules:
 - Ingredients: split into qty / unit / name / note. Qty stays as a string ("1", "1/2", "1 1/2").
 - Steps: numbered. Use a short title only when the source has one.
 - If the input isn't a recipe (or is illegible), call create_recipe anyway with a stub name like "Imported Recipe" and a single step explaining what you saw, so the user can clean it up.
+- ${KEEP_LANGUAGE}
 - Don't fabricate. If a field isn't visible, omit it.`;
 
   async function _runAi({ userMsg, label }) {
@@ -224,7 +226,7 @@ Rules:
 
   async function importImage() {
     if (!rawImage) return;
-    const userMsg = _buildImageMessage($aiProvider, 'Please import this recipe.', rawImage);
+    const userMsg = _buildImageMessage($aiProvider, `Please import this recipe. ${KEEP_LANGUAGE}`, rawImage);
     await _runAi({ userMsg, label: $_('file_import_dialog_ui.reading_photo') });
   }
 
@@ -319,7 +321,7 @@ Rules:
     let base64;
     try { base64 = await _fileToBase64(scannedPdfFile); }
     catch (e) { phase = 'error'; errorMessage = e.message; return; }
-    const userMsg = _buildPdfMessage(provider, 'Please import this recipe from the attached PDF.', base64);
+    const userMsg = _buildPdfMessage(provider, `Please import this recipe from the attached PDF. ${KEEP_LANGUAGE}`, base64);
     if (!userMsg) {
       phase = 'error';
       errorMessage = $_('file_import_dialog_ui.pdf_needs_provider');
@@ -362,7 +364,7 @@ Rules:
     const provider = $aiProvider;
     const userMsg = {
       role: 'user',
-      content: `Please import the recipe below.
+      content: `Please import the recipe below. ${KEEP_LANGUAGE}
 
 ----- BEGIN RECIPE TEXT -----
 ${parseResult.text}

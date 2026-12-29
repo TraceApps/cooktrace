@@ -30,6 +30,7 @@
   } from '../../stores/settings.js';
   import { showSuccess, showError } from '../../stores/toast.js';
   import { portal } from '../../lib/portal.js';
+  import { KEEP_LANGUAGE } from '../../../server/lib/import-language.js';
   import { callAI, TOOLS, AI_DEFAULT_MODELS, EMPTY_REPLY_CODE } from '../../lib/aiChat.js';
 
   export let open = false;
@@ -142,7 +143,7 @@
       // Text path: same as before.
       return {
         role: 'user',
-        content: `Cookbook text follows. Identify and emit one create_recipe call per recipe.
+        content: `Cookbook text follows. Identify and emit one create_recipe call per recipe. ${KEEP_LANGUAGE}
 
 ----- BEGIN COOKBOOK TEXT -----
 ${text}
@@ -176,6 +177,7 @@ Rules:
 - Steps: numbered. Use a short title only when the source has one.
 - If a section of the document is clearly NOT a recipe (chapter intro, foreword, index, glossary), skip it. Do not emit a create_recipe call for it.
 - Don't fabricate. If a field isn't visible for a given recipe, omit it.
+- ${KEEP_LANGUAGE}
 - Don't combine multiple recipes into one. Each create_recipe call is one recipe.`;
 
     let userMsg;
@@ -194,12 +196,12 @@ Rules:
       if (provider === 'claude') {
         userMsg = { role: 'user', content: [
           { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: base64 } },
-          { type: 'text', text: 'Identify every recipe in this cookbook and emit one create_recipe call per recipe.' },
+          { type: 'text', text: `Identify every recipe in this cookbook and emit one create_recipe call per recipe. ${KEEP_LANGUAGE}` },
         ]};
       } else if (provider === 'gemini') {
         userMsg = {
           role: 'user',
-          content: 'Identify every recipe in this cookbook and emit one create_recipe call per recipe.',
+          content: `Identify every recipe in this cookbook and emit one create_recipe call per recipe. ${KEEP_LANGUAGE}`,
           _image: { mimeType: 'application/pdf', base64 },
         };
       } else {
