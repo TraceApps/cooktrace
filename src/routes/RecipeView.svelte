@@ -322,8 +322,7 @@
   // Ingredient + step checks are SESSION-scoped: tied to an active cook
   // session so they survive a reload (stove interruption, accidental
   // tab close) but auto-clear when the session ends. Outside cook mode
-  // the boxes render as plain visual decorations and clicks are inert
-  // — matches AllRecipes / NYT Cooking / Mealie behavior and avoids
+  // there are no boxes, only a dot in their place (#129), which avoids
   // the "I tapped a box browsing yesterday and it's still checked"
   // surprise. cookMode itself is persisted so a reload mid-cook
   // returns you to cooking with checks intact.
@@ -1541,13 +1540,17 @@
                   <!-- Each ingredient reads its own way: an Arabic one has its
                        amount and box on the right (TraceApps/notetrace#21). -->
                   <li class="ingredient" dir={textDir(ing.name || ing.note)} class:checked={ingChecks.has(key)}>
-                    <button
-                      class="check-btn"
-                      on:click={() => toggleIng(key)}
-                      aria-label={ingChecks.has(key) ? $_('recipe_view_ui.mark_not_gathered') : $_('recipe_view_ui.mark_gathered')}
-                    >
-                      <span class="material-symbols-rounded">{ingChecks.has(key) ? 'check_box' : 'check_box_outline_blank'}</span>
-                    </button>
+                    {#if cookMode}
+                      <button
+                        class="check-btn"
+                        on:click={() => toggleIng(key)}
+                        aria-label={ingChecks.has(key) ? $_('recipe_view_ui.mark_not_gathered') : $_('recipe_view_ui.mark_gathered')}
+                      >
+                        <span class="material-symbols-rounded">{ingChecks.has(key) ? 'check_box' : 'check_box_outline_blank'}</span>
+                      </button>
+                    {:else}
+                      <span class="check-dot" aria-hidden="true"></span>
+                    {/if}
                     {#if ing.qty || ing.unit}
                       {@const _target = convertedTargets.get(key) || null}
                       {@const _converted = _target ? convertedParts(ing, scale, pantryById, _target) : null}
@@ -1646,14 +1649,17 @@
                     if (e.target.closest('.time-chip, a, button:not(.step-badge)')) return;
                     toggleStep(i);
                   }}>
-                  <button
-                    type="button"
+                  <!-- A button only while cooking; before that it's the step's
+                       number and nothing to press (#129). -->
+                  <!-- svelte-ignore a11y-no-static-element-interactions -->
+                  <svelte:element this={cookMode ? 'button' : 'span'}
+                    type={cookMode ? 'button' : undefined}
                     class="step-badge"
                     class:done={stepChecks.has(i)}
                     on:click|stopPropagation={() => toggleStep(i)}
-                    aria-pressed={stepChecks.has(i)}
-                    aria-label={stepChecks.has(i) ? $_('recipe_view_ui.step_done_aria', { values: { n: i + 1 } }) : $_('recipe_view_ui.mark_step_done', { values: { n: i + 1 } })}
-                    title={stepChecks.has(i) ? $_('recipe_view_ui.done_tap_undo') : $_('recipe_view_ui.mark_done')}
+                    aria-pressed={cookMode ? stepChecks.has(i) : undefined}
+                    aria-label={!cookMode ? undefined : stepChecks.has(i) ? $_('recipe_view_ui.step_done_aria', { values: { n: i + 1 } }) : $_('recipe_view_ui.mark_step_done', { values: { n: i + 1 } })}
+                    title={!cookMode ? undefined : stepChecks.has(i) ? $_('recipe_view_ui.done_tap_undo') : $_('recipe_view_ui.mark_done')}
                   >
                     {#if stepChecks.has(i)}
                       <span class="material-symbols-rounded badge-check">check</span>
@@ -1663,7 +1669,7 @@
                         <span class="badge-num-value">{i + 1}</span>
                       </span>
                     {/if}
-                  </button>
+                  </svelte:element>
                   <div class="step-body">
                     {#if title}
                       <span class="step-heading">
@@ -2601,6 +2607,23 @@
   }
   .check-btn:hover { color: var(--accent); }
   .check-btn .material-symbols-rounded { font-size: 22px; }
+  /* Holds the checkbox's place until cooking starts, at its size, so the
+     text doesn't move when the boxes appear (#129). */
+  .check-dot {
+    flex-shrink: 0;
+    width: 24px;
+    height: 24px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .check-dot::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--text-3);
+  }
 
   .ingredient.checked .ing-name,
   .ingredient.checked .ing-qty,
@@ -2685,26 +2708,19 @@
     text-decoration-thickness: 1.5px;
   }
 
-  /* Whole row clickable in cook mode. Outside cook mode the badge
-     dims and the row's pointer cursor goes away so casual taps don't
-     read as broken — toggleStep itself is already cook-mode-gated. */
+  /* Whole row clickable in cook mode. Outside it the badge is only the
+     step's number, so it doesn't react to the pointer. */
   .editor-page.cook-mode .step { cursor: pointer; }
   .editor-page.cook-mode .step:hover .step-badge:not(.done) {
     border-color: color-mix(in srgb, var(--accent) 50%, var(--border));
   }
-  .editor-page:not(.cook-mode) .check-btn {
-    cursor: default;
-    opacity: 0.45;
-  }
-  .editor-page:not(.cook-mode) .check-btn:hover { color: var(--text-3); }
-  .editor-page:not(.cook-mode) .step-badge {
-    cursor: default;
-    opacity: 0.55;
-  }
+  .editor-page:not(.cook-mode) .step-badge { cursor: inherit; }
   .editor-page:not(.cook-mode) .step-badge:hover {
     border-color: var(--border);
     color: var(--text-2);
   }
+  .editor-page:not(.cook-mode) .step-badge:hover .badge-num-label { color: var(--text-3); }
+  .editor-page:not(.cook-mode) .step-badge:active { transform: none; }
 
   .meta-row {
     display: flex;
@@ -3426,6 +3442,7 @@
     .meta-pill,
     .scale-row,
     .check-btn,
+    .check-dot,
     .convert-menu,
     .step-check,
     .star-btn,

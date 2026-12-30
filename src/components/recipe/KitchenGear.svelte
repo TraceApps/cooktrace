@@ -19,11 +19,12 @@
    * mount, mirroring how ingredient + step checks work.
    */
   import { createEventDispatcher } from 'svelte';
+  import { _ } from 'svelte-i18n';
 
   export let items = [];
   export let title = 'Kitchen Gear';
   export let compact = false;
-  /** Active cook session — checks only mutate while true. */
+  /** Active cook session: the checkboxes only exist while true (#129). */
   export let cookMode = false;
   /** Set of item indices that are currently checked. */
   export let checked = new Set();
@@ -37,18 +38,22 @@
 </script>
 
 {#if Array.isArray(items) && items.length > 0}
-  <section class="kg" class:compact class:cook-mode-off={!cookMode}>
+  <section class="kg" class:compact>
     <h2 class="kg-title">{title}</h2>
     <ul class="kg-list">
       {#each items as it, idx}
         <li class="kg-item" dir={textDir(it)} class:checked={checked.has(idx)}>
-          <button
-            class="check-btn"
-            on:click={() => toggle(idx)}
-            aria-label={checked.has(idx) ? 'Mark as not gathered' : 'Mark as gathered'}
-          >
-            <span class="material-symbols-rounded">{checked.has(idx) ? 'check_box' : 'check_box_outline_blank'}</span>
-          </button>
+          {#if cookMode}
+            <button
+              class="check-btn"
+              on:click={() => toggle(idx)}
+              aria-label={checked.has(idx) ? $_('recipe_view_ui.mark_not_gathered') : $_('recipe_view_ui.mark_gathered')}
+            >
+              <span class="material-symbols-rounded">{checked.has(idx) ? 'check_box' : 'check_box_outline_blank'}</span>
+            </button>
+          {:else}
+            <span class="check-dot" aria-hidden="true"></span>
+          {/if}
           <span class="kg-name" dir="auto">{it}</span>
         </li>
       {/each}
@@ -111,9 +116,20 @@
   .kg-item.checked .kg-name { text-decoration: line-through; opacity: 0.55; }
   .kg-item.checked .check-btn { color: var(--accent); }
 
-  .kg.cook-mode-off .check-btn {
-    cursor: default;
-    opacity: 0.45;
+  /* The checkbox's place until cooking starts (#129), as in RecipeView. */
+  .check-dot {
+    flex-shrink: 0;
+    width: 24px;
+    height: 24px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
   }
-  .kg.cook-mode-off .check-btn:hover { color: var(--text-3); }
+  .check-dot::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--text-3);
+  }
 </style>

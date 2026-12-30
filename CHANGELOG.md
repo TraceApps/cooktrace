@@ -11,6 +11,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - **Paste a whole list of ingredients or steps into a recipe.** Paste in the recipe editor sorts it for you: section names, amounts, units and notes for ingredients, titles and text for steps. A whole recipe works too, each part in its place, and you see the result before adding it. It needs no AI and works offline. Thanks @ForgetfulMagnet (#128).
 
+### Changed
+
+- **A recipe shows its checkboxes only while you cook.** Before Cook Mode the ingredient and kitchen gear boxes looked usable but did nothing when tapped. Now there's a dot in their place, and the step numbers no longer act like buttons either. Thanks @sreich (#129).
+
 ### Fixed
 
 - **An imported recipe keeps its own language.** Trace could write one from a picture, a file, a scanned cookbook or a web page in English, whatever language it was in. It's now told to copy the recipe's words as they are. Thanks @ForgetfulMagnet (#127).
