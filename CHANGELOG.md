@@ -7,6 +7,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Brackets inside brackets in an imported ingredient go to the note.** "1 onion (, diced (or 1 teaspoon onion powder))" left "onion)" as the name, so the pantry got an item called that. Thanks @tmzhuang for the recipes ([discussion #57](https://github.com/TraceApps/cooktrace/discussions/57)).
+
 ---
 
 ## [1.5.0-dev08] - 2026-12-29 (pre-release)

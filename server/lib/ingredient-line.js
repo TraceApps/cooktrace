@@ -53,13 +53,48 @@ function _addNote(note, more) {
   return note ? `${note}; ${more}` : more;
 }
 
+/**
+ * The line without its brackets; `onNote` gets what each one held. Recipe
+ * sites put brackets inside brackets ("onion (, diced (or 1 tsp powder))"),
+ * so each is taken to the bracket that closes it. One with no closing
+ * bracket after it stays as written.
+ */
+function _takeBrackets(line, onNote) {
+  const closes = new Map();
+  const open = [];
+  for (let i = 0; i < line.length; i++) {
+    if (line[i] === '(') open.push(i);
+    else if (line[i] === ')' && open.length) closes.set(open.pop(), i);
+  }
+  // One short a bracket ("(14 oz (400g) tomatoes") runs to the last one after it.
+  const last = line.lastIndexOf(')');
+  if (open.length && last > open[0]) closes.set(open[0], last);
+  let out = '';
+  for (let i = 0; i < line.length; i++) {
+    if (!closes.has(i)) { out += line[i]; continue; }
+    const end = closes.get(i);
+    let from = i + 1, to = end;
+    // Doubled brackets say it once: "((or water))", "( (or water))".
+    for (;;) {
+      while (from < to && line[from] === ' ') from++;
+      while (to > from && line[to - 1] === ' ') to--;
+      if (closes.get(from) !== to - 1) break;
+      from++; to--;
+    }
+    onNote(line.slice(from, to));
+    out = out.trimEnd();
+    i = end;
+  }
+  return out;
+}
+
 /** One ingredient line as { qty, unit, name, note } (all strings, '' when absent). */
 export function parseIngredientLine(line) {
   if (!line || typeof line !== 'string') return { qty: '', unit: '', name: '', note: '' };
   let note = '';
 
   // Anything in parentheses is a note ("(divided)", "(15-ounce)").
-  let working = line.trim().replace(/\s*\(([^)]+)\)/g, (_, n) => { note = _addNote(note, n); return ''; }).trim();
+  let working = _takeBrackets(line.trim(), n => { note = _addNote(note, n); }).trim();
 
   // A decimal comma ("1,5 kg"); three digits after it are thousands ("1,000 g").
   working = working.replace(/^(\d+),(\d{1,2})(?!\d)/, '$1.$2').replace(RANGE_COMMA_RX, '$1.$2');

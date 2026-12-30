@@ -49,6 +49,24 @@ test('prep after a comma goes to the note; a comma inside the name stays', () =>
   assert.deepEqual(split('salt to taste'), ['', '', 'salt', 'to taste']);
 });
 
+test('brackets inside brackets go to the note whole', () => {
+  // As the sites in #57 write them.
+  assert.deepEqual(split('1 (180g) onion (, diced (or 1 teaspoon onion powder))'), ['1', '', 'onion', '180g; diced (or 1 teaspoon onion powder)']);
+  assert.deepEqual(split('2 (200g) medium carrots (, cut in 1 ½ inch (4cm) chunks)'), ['2', '', 'carrots', '200g; cut in 1 ½ inch (4cm) chunks; medium']);
+  assert.deepEqual(split('4 cups (1L) unsalted chicken stock ( (or water))'), ['4', 'cup', 'unsalted chicken stock', '1L; or water']);
+  assert.deepEqual(split('1 tablespoon (15ml) fish sauce ((can substitute with regular soy sauce))'), ['1', 'tbsp', 'fish sauce', '15ml; can substitute with regular soy sauce']);
+  assert.deepEqual(split('5 ounce egg noodles (uncooked, (about 2 cups))'), ['5', 'oz', 'egg noodles', 'uncooked, (about 2 cups)']);
+  assert.deepEqual(split('1 cup nuts ((a) or (b))'), ['1', 'cup', 'nuts', '(a) or (b)']);
+});
+
+test('a bracket missing its other half', () => {
+  assert.deepEqual(split('1 cup milk (warm'), ['1', 'cup', 'milk (warm', '']);
+  assert.deepEqual(split('1 cup milk) warm'), ['1', 'cup', 'milk) warm', '']);
+  // One bracket short still keeps the name clean.
+  assert.deepEqual(split('1 cup milk (warm (not hot)'), ['1', 'cup', 'milk', 'warm (not hot']);
+  assert.deepEqual(split('1 can (14 oz (400g) tomatoes'), ['1', 'can', 'tomatoes', '14 oz (400g']);
+});
+
 test('what worked before still does', () => {
   assert.deepEqual(split('1 1/2 cups flour, sifted'), ['1 1/2', 'cup', 'flour', 'sifted']);
   assert.deepEqual(split('½ cup butter (melted)'), ['1/2', 'cup', 'butter', 'melted']);
