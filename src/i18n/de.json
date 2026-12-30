@@ -32,7 +32,11 @@
       "mobile_data": "Du bist über mobile Daten verbunden. Dieser Server könnte dein WLAN oder VPN benötigen.",
       "check_connection": "Prüfe deine WLAN, VPN oder Server.",
       "saved_locally": "Deine Änderungen wurden lokal gespeichert und werden automatisch synchronisiert."
-    }
+    },
+    "sign_out_waiting_title": "Es stehen noch Änderungen an",
+    "sign_out_waiting": "{count, plural, one {# Die Änderung ist noch nicht auf Ihrem Server gespeichert. Wenn Sie sich jetzt abmelden, geht sie verloren. Versuchen Sie es erneut, um die Änderung zu behalten.} other {# Die Änderungen sind noch nicht auf Ihrem Server gespeichert. Wenn Sie sich jetzt abmelden, gehen sie verloren. Versuchen Sie es erneut, um die Änderungen zu behalten.}}",
+    "switch_account_waiting": "{count, plural, one {# Die Änderung, die auf diesem Gerät vom zuvor eingeloggten Benutzerkonto vorgenommen wurde, ist noch nicht auf dem Server gespeichert. Wenn Sie sich jetzt anmelden, wird diese Änderung verworfen. Um sie beizubehalten, melden Sie sich bitte mit dem zuvor eingeloggten Benutzerkonto an.} other {# Die Änderungen, die auf diesem Gerät vom zuvor eingeloggten Benutzerkonto vorgenommen wurde, sind noch nicht auf dem Server gespeichert. Wenn Sie sich jetzt anmelden, werden diese Änderungen verworfen. Um sie beizubehalten, melden Sie sich bitte mit dem zuvor eingeloggten Benutzerkonto an.}}",
+    "same_server": "Dieser Server hat eine andere Adresse als der, den dieses Gerät zuvor benutzt hat. Und es kann nicht festgestellt werden, ob es sich um denselben Server handelt. Falls ja, bleiben Ihre Daten hier erhalten und werden mit diesem Server synchronisiert. Falls nicht, werden sie als Daten eines anderen Kontos behandelt."
   },
   "routes": {
     "recipes": {
