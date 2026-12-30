@@ -7,6 +7,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+---
+
+## [1.5.0-dev08] - 2026-12-29 (pre-release)
+
 ### Added
 
 - **Paste a whole list of ingredients or steps into a recipe.** Paste in the recipe editor sorts it for you: section names, amounts, units and notes for ingredients, titles and text for steps. A whole recipe works too, each part in its place, and you see the result before adding it. It needs no AI and works offline. Thanks @ForgetfulMagnet (#128).
