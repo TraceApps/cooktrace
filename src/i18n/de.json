@@ -18,7 +18,7 @@
     "same_server_no": "Anderer Server",
     "account_check_failed_title": "Konnte deine Daten nicht öffnen",
     "account_check_failed": "Dieses Gerät konnte nicht prüfen, welche Daten es enthält, weshalb nichts angezeigt wird. Probier es erneut oder melde dich ab.",
-    "sync_offline": "Abgemeldet",
+    "sync_offline": "Keine Verbindung",
     "sync_failing": "Server nicht erreichbar",
     "not_synced": "Noch nicht synchronisiert",
     "retry": "Wiederholen",
@@ -31,12 +31,16 @@
       "server_error": "Der Server antwortete mit HTTP {status}. Versuche es später nochmal.",
       "mobile_data": "Du bist über mobile Daten verbunden. Dieser Server könnte dein WLAN oder VPN benötigen.",
       "check_connection": "Prüfe deine WLAN, VPN oder Server.",
-      "saved_locally": "Deine Änderungen wurden lokal gespeichert und werden automatisch synchronisiert."
+      "saved_locally": "Deine Änderungen wurden lokal gespeichert und werden automatisch synchronisiert.",
+      "reconnect": "Stelle erneut eine Verbindung zum Internet her."
     },
     "sign_out_waiting_title": "Es stehen noch Änderungen an",
     "sign_out_waiting": "{count, plural, one {# Die Änderung ist noch nicht auf Ihrem Server gespeichert. Wenn Sie sich jetzt abmelden, geht sie verloren. Versuchen Sie es erneut, um die Änderung zu behalten.} other {# Die Änderungen sind noch nicht auf Ihrem Server gespeichert. Wenn Sie sich jetzt abmelden, gehen sie verloren. Versuchen Sie es erneut, um die Änderungen zu behalten.}}",
     "switch_account_waiting": "{count, plural, one {# Die Änderung, die auf diesem Gerät vom zuvor eingeloggten Benutzerkonto vorgenommen wurde, ist noch nicht auf dem Server gespeichert. Wenn Sie sich jetzt anmelden, wird diese Änderung verworfen. Um sie beizubehalten, melden Sie sich bitte mit dem zuvor eingeloggten Benutzerkonto an.} other {# Die Änderungen, die auf diesem Gerät vom zuvor eingeloggten Benutzerkonto vorgenommen wurde, sind noch nicht auf dem Server gespeichert. Wenn Sie sich jetzt anmelden, werden diese Änderungen verworfen. Um sie beizubehalten, melden Sie sich bitte mit dem zuvor eingeloggten Benutzerkonto an.}}",
-    "same_server": "Dieser Server hat eine andere Adresse als der, den dieses Gerät zuvor benutzt hat. Und es kann nicht festgestellt werden, ob es sich um denselben Server handelt. Falls ja, bleiben Ihre Daten hier erhalten und werden mit diesem Server synchronisiert. Falls nicht, werden sie als Daten eines anderen Kontos behandelt."
+    "same_server": "Dieser Server hat eine andere Adresse als der, den dieses Gerät zuvor benutzt hat. Und es kann nicht festgestellt werden, ob es sich um denselben Server handelt. Falls ja, bleiben Ihre Daten hier erhalten und werden mit diesem Server synchronisiert. Falls nicht, werden sie als Daten eines anderen Kontos behandelt.",
+    "dismiss_message": "Synchronisierungsmeldung schließen",
+    "pending_web": "{count, plural, =0 {Offline. Deine Küche funktioniert trotzdem.} one {Offline. # Änderung muss gespeichert werden.} other {Offline. # Änderungen müssen gespeichert werden.}}",
+    "switch_account_waiting_title": "Änderungen an einem anderen Konto stehen noch aus"
   },
   "routes": {
     "recipes": {
@@ -70,13 +74,1407 @@
       "title": "Einkaufen",
       "empty_title": "Liste ist leer",
       "empty_desc": "Füge Einträge oben hinzu oder hole fehlende Zutaten aus einem Rezept.",
-      "add_from_recipe": "Aus Rezept hinzufügen",
+      "add_from_recipe": "Aus dem Rezept hinzufügen",
       "add_placeholder": "Eintrag hinzufügen…",
       "group_by_label": "Gruppieren nach",
       "group_by_recipe": "Nach Rezept",
       "group_by_flat": "Flach",
       "other": "Anderes",
+      "delete": "Löschen",
+      "group_by_aisle": "Nach Gang",
+      "uncategorized": "Nicht kategorisiert",
+      "change_aisle": "Gang wechseln",
+      "aisle_help": "Wählen Sie einen bekannten Regalgang aus oder geben Sie eine neue Bezeichnung ein. Artikel, die später aus derselben Vorratskategorie hinzugefügt werden, werden automatisch dem Standardgang zugeordnet.",
+      "aisle_placeholder": "z. B. Obst und Gemüse, Milchprodukte, Backwaren…",
+      "aisle_set": "Gruppe",
+      "aisle_none": "Kein Gang",
+      "hide_checked": "Markierte ausblenden",
+      "show_checked_n": "{n} Markierte anzeigen"
+    },
+    "settings": {
+      "title": "Einstellungen"
+    }
+  },
+  "common": {
+    "sign_out": "Abmelden",
+    "log_out": "Abmelden",
+    "signing_out": "Abmelden…",
+    "experimental": "Experimentell",
+    "hide": "Verstecken",
+    "save": "Speichern",
+    "saving": "Wird gespeichert…",
+    "cancel": "Abbrechen",
+    "delete": "Löschen",
+    "back": "Zurück",
+    "edit": "Bearbeiten",
+    "done": "Erledigt",
+    "close": "Schließen",
+    "clear": "Leeren",
+    "loading": "Wird geladen…",
+    "signed_in": "Angemeldet",
+    "signed_out": "Abgemeldet",
+    "linked": "Verbunden",
+    "unlinked": "Konto getrennt",
+    "admin": "Admin",
+    "errors": {
+      "cant_reach_server": "Der Server konnte nicht erreicht werden.",
+      "failed": "Versuch fehlgeschlagen, bitte versuche es erneut.",
+      "unlink_failed": "Das Konto konnte nicht entkoppelt werden"
+    }
+  },
+  "pantry_sheet": {
+    "name": "Name",
+    "brand": "Marke",
+    "barcode": "Barcode",
+    "on_hand": "Auf Lager",
+    "variants": "Varianten",
+    "expires_on": "Ablaufdatum",
+    "expires_on_hint": "(optional, hilft verdorbene Lebensmittel zu erkennen)"
+  },
+  "trace": {
+    "panel_label": "KI-Coach-Chat",
+    "panel_sub": "Dein KI-Koch- und Rezeptassistent",
+    "welcome_name": "Hallo, ich bin {name}!",
+    "welcome_desc": "Frag mich alles rund um Rezepte, Vorratskammer, Speisepläne oder Einkaufen. Ich habe Zugriff auf deine Küchendaten und kann Rezepte suchen, die Mengen anpassen, deine Zubereitungen protokollieren und dir sagen, was du aus den vorhandenen Zutaten kochen kannst.",
+    "chip_pantry": "Koche aus meinem Vorratsschrank",
+    "chip_pantry_ask": "Was kann ich aus den Zutaten aus meiner Vorratskammer zubereiten?",
+    "chip_suggestion": "Rezeptvorschlag",
+    "chip_suggestion_ask": "Schlag ein Rezept für heute Abend vor.",
+    "chip_recent": "Zuletzt gekocht",
+    "chip_recent_ask": "Welche Rezepte habe ich in letzter Zeit nachgekocht?",
+    "chip_shopping": "Einkaufsliste",
+    "chip_shopping_ask": "Mache eine Einkaufsliste für diese Woche.",
+    "ask_placeholder": "Frage {name}…",
+    "listening": "Zuhören…",
+    "clear_conversation": "Konversation löschen",
+    "clear_confirm_title": "Konversation löschen?",
+    "clear_confirm_message": "Die Nachrichten in diesem Chat werden gelöscht. Dieser Vorgang kann nicht mehr rückgängig gemacht werden.",
+    "clear_confirm_ok": "Löschen",
+    "attach_image": "Bild anhängen"
+  },
+  "editor": {
+    "name_required": "Name *",
+    "description": "Beschreibung",
+    "rating": "Bewertung",
+    "prep_min": "Zubereitung (min)",
+    "cook_min": "Kochen (min)",
+    "rest_min": "Rest (min)",
+    "total_min": "Gesamt (min)",
+    "yield": "Inhalt",
+    "category": "Kategorie",
+    "source_url": "Quell-URL",
+    "video_url": "Video URL",
+    "add_ingredient": "Zutat hinzufügen",
+    "add_step": "Schritt hinzufügen",
+    "add_group": "Gruppe hinzufügen"
+  },
+  "cooking_now": {
+    "label": "Kochen",
+    "untitled": "Ein Rezept",
+    "label_many": "Kochen {n}",
+    "just_started": "gerade begonnen",
+    "minutes": "{n, plural, one {# min} other {# min}}",
+    "hours": "{n}h {m}m",
+    "more": "{n, plural, one {# mehr Kochen} other {# mehr Kochen}}"
+  },
+  "recipe": {
+    "prep_time": "Zubereitungszeit",
+    "cook_time": "Kochzeit",
+    "rest_time": "Restliche Zeit",
+    "total_time": "Gesamtzeit",
+    "servings": "Portionen",
+    "serving_singular": "Portion",
+    "ingredients": "Zutaten",
+    "instructions": "Anleitung",
+    "kitchen_gear": "Küchenzubehör",
+    "video_instructions": "Videoanleitung",
+    "notes": "Notizen",
+    "nutrition": "Ernährung",
+    "cook_history": "Kochverlauf",
+    "cook_mode": "Kochmodus",
+    "tags": "Schlagwörter"
+  },
+  "settings": {
+    "appearance": {
+      "section": "Aussehen",
+      "theme": "Thema",
+      "accent_color": "Akzentfarbe",
+      "navigation_style": "Navigationsstil"
+    },
+    "regional": {
+      "section": "Regional & Einheiten",
+      "language": "Sprache"
+    },
+    "cooking": {
+      "section": "Kochen"
+    },
+    "household": {
+      "section": "Haushalt"
+    },
+    "nutrition": {
+      "section": "Ernährung"
+    },
+    "server_connection": {
+      "section": "Serververbindung"
+    },
+    "email": {
+      "section": "Email (SMTP)"
+    },
+    "backup": {
+      "section": "Sichern & Wiederherstellen"
+    },
+    "import": {
+      "section": "Von anderer App importieren"
+    },
+    "kitchens": {
+      "section": "Küchen"
+    },
+    "diagnostics": {
+      "section": "Diagnostik"
+    },
+    "updates": {
+      "section": "Aktualisierungen"
+    },
+    "support": {
+      "section": "Unterstützung"
+    },
+    "about": {
+      "section": "Über"
+    },
+    "diary": {
+      "section": "Tagebuch"
+    },
+    "water": {
+      "section": "Wasser"
+    },
+    "foods": {
+      "section": "Lebensmittel"
+    },
+    "categories": {
+      "section": "Kategorien"
+    },
+    "nutrients": {
+      "section": "Nährstoffe"
+    },
+    "goals": {
+      "section": "Ziele"
+    },
+    "body_stats": {
+      "section": "Körpermaße"
+    },
+    "statistics": {
+      "section": "Statistiken"
+    },
+    "connected_services": {
+      "section": "Ernährungsquellen",
+      "off": {
+        "auto_refresh": "Automatische Aktualisierung",
+        "auto_refresh_desc": "Wie oft soll der Mirror erneut von Open Food Facts heruntergeladen werden? Bei jeder Aktualisierung wird der gesamte Snapshot heruntergeladen.",
+        "auto_refresh_off": "Aus",
+        "auto_refresh_daily": "Täglich",
+        "auto_refresh_weekly": "Wöchentlich",
+        "auto_refresh_monthly": "Monatlich",
+        "regional_filtering": "Die in {countries} verkauften Produkte…",
+        "regional_ready": "in {countries} verkaufte Produkte",
+        "regional_next": "Bei der nächsten Aktualisierung bleiben die in {countries} verkauften Produkte erhalten",
+        "regional_next_world": "Bei der nächsten Aktualisierung bleiben alle Länder erhalten",
+        "regional_filtering_short": "Filtern",
+        "mirror_label": "Lokaler Mirror",
+        "badge_air_gap": "Luftspalt",
+        "badge_refresh_failed": "Aktualisierung fehlgeschlagen",
+        "badge_stale": "Abgelaufen",
+        "downloading_update": "Update wird heruntergeladen… {percent}% ({done} / {total})",
+        "first_download": "Erster Download… {percent}% ({done} / {total})",
+        "refresh_failed": "Die letzte Aktualisierung ist fehlgeschlagen: {error}",
+        "refresh_failed_serving": "Die letzte Aktualisierung ist fehlgeschlagen: {error}; {size} von vorhin sind noch übrig",
+        "unknown_error": "unbekannter Fehler",
+        "updated_recent": "Vor weniger als einer Stunde aktualisiert",
+        "updated_hours": "{count, plural, one {Vor # Stunde aktualisiert} other {Vor # Stunden aktualisiert}}",
+        "updated_days": "{count, plural, one {Aktualisiert vor # Tag} other {Aktualisiert vor # Tagen}}",
+        "remote_disabled": "Öffentliche „Open Food Facts“ deaktiviert",
+        "not_ready": "Für Suchanfragen wird die öffentliche Datenbank „Open Food Facts“ verwendet, bis der Mirror-Server einsatzbereit ist",
+        "not_ready_air_gap": "Suchvorgänge und Scans schlagen fehl, bis der Mirror bereit ist",
+        "open_failed": "Die Mirror-Datei kann nicht geöffnet werden ({error}). Bei Suchanfragen wird die öffentliche Open-Food-Facts-Datenbank verwendet, bis diese durch eine Aktualisierung ersetzt wird.",
+        "open_failed_air_gap": "Die Mirror-Datei kann nicht geöffnet werden ({error}). Such- und Scanvorgänge schlagen fehl, bis sie durch eine Aktualisierung ersetzt wird.",
+        "refresh_now": "Jetzt aktualisieren",
+        "retry": "Erneut versuchen",
+        "downloading_short": "Herunterladen",
+        "syncing_short": "Aktualisieren",
+        "refresh_error": "Aktualisierung fehlgeschlagen",
+        "interval_error": "Auto-Refreh kann nicht geändert werden",
+        "odbl_note": "Die Daten von \"Open Food Facts\" unterliegen der {license}. Wenn Sie diese Instanz anderen Personen zur Verfügung stellen, gelten für Sie die Verpflichtungen zur Weitergabe unter gleichen Bedingungen. Weitere Informationen finden Sie unter {licenses}.",
+        "odbl_license": "Open Database License (ODbL)"
+      }
+    },
+    "ai": {
+      "section": "KI Assistent"
+    },
+    "notifications": {
+      "section": "Benachrichtigungen"
+    },
+    "wellness": {
+      "section": "Wellness"
+    },
+    "sharing": {
+      "section": "Lebensmittel teilen"
+    },
+    "profile_hero": {
+      "label_fallback": "Mein Profil",
+      "subtitle_empty": "Tippen Sie hier, um Ihren Namen und Ihr Foto hinzuzufügen"
+    },
+    "authentication": {
+      "section": "Authentifizierung"
+    },
+    "apitokens": {
+      "section": "API-Token"
+    },
+    "webhooks": {
+      "section": "Webhooks"
+    },
+    "users": {
+      "section": "Benutzer",
+      "users_heading": "Benutzer",
+      "add_user": "+ Benutzer hinzufügen",
+      "username": "Benutzername",
+      "username_required": "Benutzername *",
+      "full_name": "Vollständiger Name (optional)",
+      "password_required": "Passwort *",
+      "confirm_required": "Bestätigen *",
+      "role": "Rolle",
+      "role_admin": "admin",
+      "role_user": "user",
+      "role_self_suffix": "(du)",
+      "create": "Erstellen",
+      "creating": "Wird erstellt…",
+      "delete_user_title": "{name} löschen?",
+      "delete_user_message": "Alle Daten dieses Nutzers – Lebensmittel, Mahlzeiten, Tagebucheinträge, Einstellungen – werden gelöscht. Dieser Vorgang kann nicht rückgängig gemacht werden.",
+      "delete": "Löschen",
+      "promote_title": "{name} werben?",
+      "promote_message": "Sie können Benutzer, Freigaben, E-Mail-Konfigurationen und OIDC-Anbieter verwalten.",
+      "promote_confirm": "Werbung machen",
+      "demote_title": "{name} herabstufen?",
+      "demote_message": "Sie verlieren ihre Administratorrechte. Du kannst ihnen diese später wieder zuweisen.",
+      "demote_confirm": "Herabstufen",
+      "reset_password": "Passwort zurücksetzen",
+      "reset_password_prompt": "Neues Passwort für {name} festlegen\n\n(Muss aus mindestens 8 Zeichen bestehen und Groß- und Kleinbuchstaben, Ziffern sowie Sonderzeichen enthalten.)",
+      "invite_user": "Benutzer einladen",
+      "invite_user_explainer": "Senden Sie einen Anmeldelink, damit der Benutzer sein eigenes Passwort festlegen kann. Empfohlen.",
+      "email_optional": "E-Mail (Optional)",
+      "send_invite": "Einladung senden",
+      "generate_link": "Einladungslink erstellen",
+      "invite_sent": "Einladung gesendet",
+      "invite_sent_to": "Einladung an {email} gesendet",
+      "user_fallback": "user",
+      "share_link_intro": "Diesen Link teilen:",
+      "copy": "Kopieren",
+      "copy_link": "Link kopieren",
+      "add_user_show": "Benutzer manuell hinzufügen",
+      "add_user_hide": "„Manuelles Hinzufügen“ ausblenden",
+      "add_user_explainer": "Sie legen den Benutzernamen und das Passwort selbst fest und teilen diese dann dem Benutzer mit. Dies ist nützlich, wenn SMTP nicht konfiguriert ist oder für Offline-Konfigurationen.",
+      "create_directly": "Benutzer anlegen",
+      "session_duration": "Sitzungsdauer",
+      "session_never": "Unbegrenzt gültig",
+      "session_8h": "8 Stunden",
+      "session_1d": "1 Tag",
+      "session_7d": "7 Tage",
+      "session_30d": "30 Tage",
+      "session_90d": "90 Tage",
+      "session_1y": "1 Jahr",
+      "save": "Speichern",
+      "disable_um": "Benutzerverwaltung deaktivieren",
+      "disable_um_subtitle": "Löscht alle Benutzerkonten und kehrt in den Einzelbenutzermodus zurück",
+      "disable_um_title": "Benutzerverwaltung deaktivieren?",
+      "disable_um_message": "Dadurch werden alle Benutzerkonten gelöscht, und die zugehörigen Daten können nicht wiederhergestellt werden. Die App kehrt in den Einzelbenutzermodus zurück.",
+      "disable_um_confirm": "Alle deaktivieren und löschen",
+      "enable_um": "Benutzerverwaltung aktivieren",
+      "enable_um_subtitle": "Mehrere Benutzerkonten mit separaten Daten und Einstellungen hinzufügen",
+      "create_admin_account": "Administratorkonto erstellen",
+      "create_admin_explainer": "Das erste Konto lautet immer „admin“. Alle auf diesem Server vorhandenen Daten zu Lebensmitteln, Mahlzeiten und Tagebucheinträgen werden diesem Konto zugewiesen.",
+      "enable_create": "Administrator aktivieren und anlegen",
+      "enabling": "Wird aktiviert…",
+      "toast_user_created": "Benutzer hinzugefügt",
+      "toast_user_deleted": "Benutzer gelöscht",
+      "toast_password_reset": "Passwort zurücksetzen",
+      "toast_role_changed": "{name} ist nun {role}",
+      "toast_um_enabled": "Benutzerverwaltung aktiviert",
+      "toast_um_disabled": "Benutzerverwaltung deaktiviert",
+      "toast_invite_sent": "Einladung gesendet",
+      "toast_link_copied": "Link kopiert",
+      "err_username_required": "Geben Sie einen Benutzernamen ein.",
+      "err_passwords_mismatch": "Die Passwörter stimmen nicht überein.",
+      "err_username_password_required": "Geben Sie einen Benutzernamen und ein Passwort ein.",
+      "err_registration_failed": "Das Admin-Konto konnte nicht erstellt werden",
+      "err_failed_to_add": "Der Benutzer konnte nicht hinzugefügt werden",
+      "err_could_not_change_role": "Die Rolle konnte nicht geändert werden",
+      "err_could_not_reset_password": "Das Passwort konnte nicht zurückgesetzt werden",
+      "err_could_not_reach_server": "Der Server konnte nicht erreicht werden."
+    },
+    "server": {
+      "section": "Serververbindung"
+    }
+  },
+  "attach_image": {
+    "button": "Bild anhängen",
+    "camera": "Kamera",
+    "gallery": "Galerie"
+  },
+  "login": {
+    "subtitle": "Melden Sie sich bei Ihrem Konto an",
+    "username": "Benutzername",
+    "username_placeholder": "Benutzernamen eingeben",
+    "password": "Passwort",
+    "password_placeholder": "Passwort eingeben",
+    "sign_in": "Anmelden",
+    "signing_in": "Wird angemeldet…",
+    "forgot_password": "Passwort vergessen?",
+    "locked_out": "Ausgesperrt?",
+    "session_ended": "Sie wurden auf diesem Gerät abgemeldet: Das Passwort des Kontos oder die Zwei-Faktor-Authentifizierung wurde geändert, oder die Funktion „Überall abmelden“ wurde verwendet. Melden Sie sich erneut an, um fortzufahren. Die auf diesem Gerät ausstehenden Änderungen werden übernommen, sobald Sie sich wieder angemeldet haben.",
+    "sso_sign_in_with": "Bei {provider} anmelden",
+    "sso_or": "oder",
+    "no_signin_methods": "Es sind keine Anmeldemethoden verfügbar. Wenden Sie sich bitte an Ihren Administrator.",
+    "other_server": {
+      "action": "Verwenden Sie einen anderen Server",
+      "title": "Einen anderen Server verwenden?",
+      "message": "Trennt die Verbindung der App zu diesem Server. Alle Daten auf diesem Smartphone bleiben hier gespeichert, und Sie können unter „Einstellungen > Serververbindung“ erneut eine Verbindung zu einem Server herstellen.",
+      "confirm": "Trennen"
+    },
+    "errors": {
+      "failed": "Anmeldung fehlgeschlagen"
+    },
+    "cookie_warning": {
+      "http_title": "Die Anmeldung funktioniert unter dieser Adresse nicht",
+      "http_body": "Diese Seite verwendet normales HTTP, doch der Server übermittelt sein Anmelde-Cookie ausschließlich über HTTPS, sodass Ihr Browser es verwirft und Sie beim Anmeldevorgang wieder zur Anmeldeseite weitergeleitet werden. Öffnen Sie CookTrace über HTTPS oder setzen Sie in einem vertrauenswürdigen Heimnetzwerk die Variable INSECURE_COOKIES=1 auf dem Server und starten Sie diesen neu.",
+      "dropped_title": "Dein Browser hat deine Anmeldung nicht beibehalten",
+      "dropped_body": "Ihr Passwort war korrekt, aber der Browser hat das Anmelde-Cookie nicht gespeichert. Überprüfen Sie, ob Cookies für diese Website zugelassen sind, und falls sich CookTrace hinter einem Reverse-Proxy befindet, ob der Proxy Cookies weiterleitet.",
+      "fix_link": "So beheben Sie das Problem"
+    },
+    "recovery": {
+      "confirm_delete": "Dadurch werden alle Benutzerkonten sowie alle darin gespeicherten Daten (Rezepte, Vorräte und Pläne) gelöscht. Möchten Sie fortfahren?",
+      "explainer_delete": "Wenn Sie nie bewusst Benutzerkonten angelegt haben, können Sie die Benutzerverwaltung deaktivieren. <strong>Dadurch werden alle Benutzerkonten und alle darin gespeicherten Daten</strong> (Rezepte, Vorräte und Pläne) gelöscht.",
+      "token_prompt": "Geben Sie das <code>RECOVERY_TOKEN</code> aus Ihrer Serverumgebung ein:",
+      "token_placeholder": "Wiederherstellungstoken",
+      "action": "Benutzerverwaltung deaktivieren und zurücksetzen",
+      "disabling": "Deaktivieren…",
+      "failed": "Das Konto konnte nicht wiederhergestellt werden",
+      "success": "Die Benutzerverwaltung ist deaktiviert. Sie befinden sich jetzt im Einzelbenutzermodus.",
+      "done": "Die Benutzerverwaltung wurde deaktiviert.<br>Weiterleitung…"
+    }
+  },
+  "forgot_password": {
+    "title": "Passwort zurücksetzen",
+    "intro": "Geben Sie Ihre E-Mail-Adresse ein, dann senden wir Ihnen einen Link zum Zurücksetzen Ihres Passworts.",
+    "email_label": "E-Mail-Adresse",
+    "send_link": "Link zum Zurücksetzen senden",
+    "sending": "Wird gesendet…",
+    "back_to_signin": "Zurück zur Anmeldung",
+    "sent": "Falls ein Konto unter <strong>{email}</strong> existiert, wurde ein Link zum Zurücksetzen des Passworts gesendet. Bitte überprüfen Sie Ihren Posteingang."
+  },
+  "reset_password": {
+    "title": "Neues Passwort",
+    "verifying": "Link wird überprüft…",
+    "invalid_link": "Dieser Link zum Zurücksetzen ist ungültig oder abgelaufen.",
+    "request_new": "Neuen Link anfordern",
+    "success": "Passwort aktualisiert. Weiterleitung erfolgt…",
+    "set_for": "Legen Sie ein neues Passwort für <strong>{username}</strong> fest",
+    "new_password": "Neues Passwort",
+    "confirm_password": "Passwort bestätigen",
+    "password_placeholder": "Mindestens 8 Zeichen, Großbuchstaben, Kleinbuchstaben, Ziffern, Sonderzeichen",
+    "submit": "Neues Passwort festlegen",
+    "saving": "Wird gespeichert…",
+    "errors": {
+      "required": "Ein Passwort ist erforderlich",
+      "mismatch": "Die Passwörter stimmen nicht überein.",
+      "failed": "Das Zurücksetzen ist fehlgeschlagen"
+    }
+  },
+  "profile": {
+    "title": "Profil",
+    "personal_info": "Persönliche Angaben",
+    "security": "Sicherheit",
+    "change_photo": "Foto ändern",
+    "full_name": "Vollständiger Name",
+    "full_name_placeholder": "Dein vollständiger Name",
+    "email_placeholder": "Wird zum Zurücksetzen von Passwörtern verwendet",
+    "nickname": "Spitzname / Anzeigename",
+    "nickname_placeholder": "Wie sollen wir dich ansprechen?",
+    "birthday": "Geburtstag",
+    "gender": "Geschlecht",
+    "gender_unset": "Möchte ich lieber nicht sagen",
+    "change_password": "Passwort ändern",
+    "set_password": "Passwort festlegen",
+    "current_password": "Aktuelles Passwort",
+    "confirm_new_password": "Neues Passwort bestätigen",
+    "saved": "Profil gespeichert",
+    "password_changed": "Passwort geändert",
+    "sign_out_everywhere": "Überall abmelden",
+    "sign_out_everywhere_hint": "Alle anderen Browser, Smartphones und Smartwatches melden sich ab. Hier bleibst du angemeldet.",
+    "sign_out_everywhere_title": "Überall abmelden?",
+    "sign_out_everywhere_message": "Alle anderen Browser, Smartphones und Smartwatches, die bei Ihrem Konto angemeldet waren, werden abgemeldet und müssen sich erneut anmelden. Eine Smartwatch meldet sich über Ihr Smartphone erneut an. Dieses Gerät bleibt angemeldet. API-Token funktionieren weiterhin: Widerrufen Sie diese unter „API-Token“.",
+    "signed_out_everywhere": "Überall sonst abgemeldet",
+    "linked_accounts": "Verknüpfte Konten",
+    "no_linked_accounts": "Es sind noch keine Identitätsanbieter verknüpft.",
+    "link_with": "Link zu",
+    "unlink": "Verknüpfung aufheben",
+    "danger_zone": "Gefahrenzone",
+    "delete_account": "Mein Konto löschen",
+    "delete_account_explainer": "Lösche dein Konto und alle damit verbundenen Daten – Lebensmittel, Mahlzeiten, Tagebuch, Wellness, Einstellungen – endgültig.",
+    "delete_account_title": "Möchtest du dein Konto löschen?",
+    "delete_account_message": "Ihre Lebensmittel, Mahlzeiten, Ihr Tagebuch, Ihre Einstellungen und Ihre Gesundheitsdaten werden endgültig gelöscht. Dieser Vorgang kann nicht rückgängig gemacht werden.",
+    "delete_account_confirm": "Konto löschen",
+    "deleting": "Wird gelöscht…",
+    "account_deleted": "Konto gelöscht",
+    "errors": {
+      "save_failed": "Das Profil konnte nicht gespeichert werden",
+      "upload_failed": "Das Foto konnte nicht hochgeladen werden",
+      "password_change_failed": "Das Passwort konnte nicht geändert werden",
+      "delete_account_failed": "Das Konto konnte nicht gelöscht werden"
+    }
+  },
+  "wizard": {
+    "nav": {
+      "skip": "Überspringen",
+      "get_started": "Erste Schritte",
+      "next": "Weiter",
+      "finish": "Fertigstellen"
+    },
+    "welcome": {
+      "title": "Willkommen bei CookTrace",
+      "desc": "Dein persönlicher Ernährungs-Tracker. Wir richten alles in etwa einer Minute für dich ein."
+    },
+    "name": {
+      "title": "Wie sollen wir dich ansprechen?",
+      "desc": "Wird in Begrüßungen, im Seitenmenü und bei Ihrem KI-Assistenten verwendet. Du kannst das später in den Einstellungen ändern.",
+      "placeholder": "Dein Name (optional)"
+    },
+    "usermgmt": {
+      "create_account_title": "Erstelle dein Konto",
+      "create_account_desc": "Richte dein Administratorkonto ein, um deine CookTrace-Instanz zu sichern. Du kannst später über die Einstellungen weitere Benutzer einladen.",
+      "multi_user_title": "Unterstützung für mehrere Benutzer",
+      "multi_user_desc": "CookTrace kann im Einzelbenutzermodus (Standard) oder im Mehrbenutzermodus mit separaten Anmeldungen und Passwortzurücksetzungen ausgeführt werden. Du kannst diese Option jederzeit später in den Einstellungen aktivieren."
+    },
+    "units": {
+      "title": "Maßsystem",
+      "desc": "Wie misst du Dinge?"
+    },
+    "gender": {
+      "title": "Welches Geschlecht hast du?",
+      "desc": "Dient zur Berechnung Ihres Kalorienbedarfs."
+    },
+    "dob": {
+      "title": "Wann bist du geboren?",
+      "desc": "Dein Alter beeinflusst deinen Stoffwechsel."
+    },
+    "height": {
+      "title": "Wie groß bist du?",
+      "desc": "Dient zur Schätzung deines Kalorienbedarfs."
+    },
+    "weight": {
+      "title": "Wie viel wiegst du?"
+    },
+    "target": {
+      "title": "Was ist dein Zielgewicht?"
+    },
+    "activity": {
+      "title": "Wie aktiv bist du?",
+      "desc": "Beeinflusst deinen täglichen Kalorienbedarf."
+    },
+    "integrations": {
+      "title": "Verknüpfungen",
+      "desc": "Rufe optionale Dienste auf. Überspringe alles, was du nicht benötigst – Du kannst das später in den Einstellungen konfigurieren."
+    },
+    "notifications": {
+      "title": "Bleib am Ball",
+      "desc": "Erhalte hilfreiche Erinnerungen und feiere deine Erfolge. All dies kannst du später in den Einstellungen individuell anpassen."
+    },
+    "summary": {
+      "title": "Deine täglichen Ziele",
+      "desc": "Berechnet anhand deiner Werte nach der Mifflin-St Jeor-Formel."
+    },
+    "skip_modal": {
+      "title": "Einrichtung überspringen?",
+      "desc": "Du kannst deine Ziele, Maßeinheiten und Integrationen jederzeit unter <strong>Einstellungen</strong> festlegen. Bis dahin werden die Kalorienziele nicht automatisch berechnet.",
+      "continue": "Einrichtung fortsetzen",
+      "skip_now": "Vorerst überspringen"
+    }
+  },
+  "diary": {
+    "add_food": "Lebensmittel hinzufügen",
+    "notes_placeholder": "Wie war der heutige Tag? Schlaf, Energie, Hunger, Heißhunger…",
+    "nav": {
+      "previous_day": "Vortag",
+      "next_day": "Am nächsten Tag",
+      "jump_to_date": "Zum Datum springen"
+    },
+    "actions": {
+      "cancel_selection": "Auswahl aufheben",
+      "delete_selected": "Ausgewählte löschen",
+      "log_water": "Wasserprotokoll",
+      "log_water_long": "Wasser – Protokolliere deine Wasseraufnahme",
+      "nutrition_summary": "Nährwertübersicht",
+      "nutrition_summary_long": "Nährwertübersicht – vollständige Aufschlüsselung der heutigen Nährstoffe",
+      "body_stats": "Körpermaße",
+      "body_stats_long": "Körperdaten – Gewicht, Körperfettanteil und Körpermaße eintragen"
+    },
+    "toast": {
+      "body_stats_saved": "Körpermaße gespeichert",
+      "updated": "Aktualisiert",
+      "item_removed": "Artikel entfernt",
+      "activity_removed": "Aktivität entfernt"
+    },
+    "errors": {
+      "note_save_failed": "Hinweis: Speichern fehlgeschlagen",
+      "name_required": "Bitte geben Sie einen Namen ein",
+      "nothing_to_save": "Nichts zu speichern",
+      "activity_save_failed": "Aktivität konnte nicht gespeichert werden",
+      "activity_delete_failed": "Aktivität konnte nicht gelöscht werden"
+    },
+    "activity": {
+      "section": "Aktivität",
+      "tap_to_add": "Tippe hier, um eine Aktivität hinzuzufügen",
+      "add": "Aktivität hinzufügen",
+      "add_to_diary": "Zum Kalender hinzufügen",
+      "save_changes": "Änderungen speichern",
+      "title_add": "Aktivität hinzufügen",
+      "title_edit": "Aktivität bearbeiten",
+      "field_name": "Aktivität",
+      "field_name_placeholder": "z. B. Morgenwanderung",
+      "field_kcal": "Verbrannte Kalorien",
+      "field_kcal_placeholder": "kcal",
+      "field_duration": "Dauer",
+      "field_duration_placeholder": "Minuten",
+      "field_distance": "Entfernung",
+      "field_distance_placeholder": "z. B. 10 km",
+      "field_optional": "(optional)",
+      "saving": "Hinzufügen…",
+      "estimated_short": "ca.",
+      "wellness_hint": "Die von Ihrem Gerät synchronisierten Trainingseinheiten werden in „Wellness“ gespeichert",
+      "not_counted": "nicht gezählt – mithilfe eines Wearables",
+      "policy_chip": "Einstellung: „Wearable“ gewinnt. Schalte diese Option unter „Einstellungen“ → „Tagebuch“ ein oder aus.",
+      "actions": {
+        "edit": "Bearbeiten",
+        "delete": "Löschen"
+      },
+      "errors": {
+        "name_required": "Name erforderlich",
+        "kcal_required": "Kalorienbedarf"
+      }
+    }
+  },
+  "foods": {
+    "search_placeholder": "Nach Lebensmitteln suchen oder Barcode scannen...",
+    "scan_barcode": "Barcode scannen",
+    "add_new": "Neu hinzufügen",
+    "n_selected": "{n} ausgewählt",
+    "add_n": "{n} hinzufügen",
+    "adding": "Hinzufügen…",
+    "add_selected_to_diary": "„Ausgewählte Einträge“ zum Tagebuch hinzufügen",
+    "search_in": "Suche in {source}",
+    "searching_in": "Suche nach {source}…",
+    "no_results_in": "Keine Ergebnisse in {source}",
+    "sources": {
+      "local": "Lokal",
+      "from_others": "Von anderen"
+    },
+    "toast": {
+      "deleted": "Gelöscht",
+      "cloned": "Geklonte"
+    }
+  },
+  "smart_log": {
+    "placeholder": "Zum Frühstück habe ich 2 Eier und Toast gegessen"
+  },
+  "goals": {
+    "save_goal": "Ziel speichern",
+    "toast": {
+      "goal_saved": "Ziel gespeichert",
+      "water_goal_saved": "Wasserziel erreicht",
+      "template_saved": "Vorlage gespeichert",
+      "template_applied": "„{name}“ wurde angewendet"
+    }
+  },
+  "food_editor": {
+    "name_placeholder": "Name des Lebensmittels",
+    "brand_placeholder": "Marke (optional)",
+    "saved": "Gespeichert",
+    "added_to_diary": "Zum Tagebuch hinzugefügt",
+    "errors": {
+      "name_required": "Bitte geben Sie einen Namen ein"
+    }
+  },
+  "meal_editor": {
+    "meal_name_placeholder": "Name der Mahlzeit",
+    "recipe_name_placeholder": "Name des Rezepts",
+    "errors": {
+      "no_ingredients": "Bitte fügen Sie mindestens eine Zutat hinzu"
+    }
+  },
+  "pantry": {
+    "title": "Vorräte",
+    "add_item": "Artikel hinzufügen",
+    "search_placeholder": "Vorräte durchsuchen…",
+    "scan_barcode": "Barcode scannen",
+    "filters": {
+      "all": "Alle",
+      "in_stock": "Auf Lager",
+      "out": "Aus",
+      "all_categories": "Alle Kategorien",
+      "uncategorized": "Unkategorisiert",
+      "select_multiple": "Auswählen",
+      "cancel_select": "Abbrechen"
+    },
+    "external": {
+      "searching_in": "Suche in {source}…",
+      "no_results_in": "Keine Ergebnisse in {source}",
+      "search_failed": "Die Suche in {source} war nicht möglich. Überprüfe die Verbindung und versuche es erneut.",
+      "not_searched": "Konnte {sources} nicht durchsuchen, daher könnten dort möglicherweise Treffer vorhanden sein.",
+      "usda_key_refused": "USDA hat den unter „Einstellungen > Nahrungsquellen“ gespeicherten API-Schlüssel abgelehnt.",
+      "off_country_dropped": "Open Food Facts konnte keine Filterung nach dem von dir angegebenen Land vornehmen, daher stammen diese Ergebnisse aus allen Ländern.",
+      "sources": {
+        "local": "Vorräte",
+        "off": "AUS",
+        "usda": "USDA"
+      }
+    },
+    "actions": {
+      "edit": "Bearbeiten",
+      "select_multiple": "Mehrere auswählen",
+      "delete": "Löschen",
+      "mark_in_stock": "Als vorrätig kennzeichnen",
+      "mark_out_stock": "Als „nicht vorrätig“ kennzeichnen"
+    },
+    "bulk": {
+      "selected": "{n} ausgewählt",
+      "select_all": "Alles auswählen",
+      "clear": "Löschen",
+      "delete": "Löschen",
+      "confirm_title": "Lösche {n} Vorräte?",
+      "confirm_message": "Rezepte, in denen sie erwähnt werden, bleiben erhalten; sie werden lediglich aus deinen Vorräten entfernt."
+    }
+  },
+  "diets": {
+    "dairy_free": "Milchfrei"
+  },
+  "diary_entry": {
+    "title_add": "Zum Kalender hinzufügen",
+    "title_edit": "Tagebucheintrag bearbeiten",
+    "save_changes": "Änderungen speichern",
+    "submit": "Zum Kalender hinzufügen",
+    "fields": {
+      "date": "Datum",
+      "notes": "Anmerkungen",
+      "notes_hint": "(Wie ist es ausgegangen?)",
+      "photos": "Fotos",
+      "photos_hint": "(optional – füge so viele hinzu, wie du möchtest)"
+    },
+    "actions": {
+      "open_recipe": "Rezept öffnen",
+      "mark_cooked": "Als „gekocht“ markieren",
       "delete": "Löschen"
+    }
+  },
+  "settings_api_tokens_ct": {
+    "empty": {
+      "desc": "Erstelle ein Konto, damit NutriTrace Deine Rezepte (siehe: „Rezepte“) abrufen kann oder damit ein MCP-Client (Claude Desktop, Cursor, Codex) deine Rezepte, deine Vorräte, deine Einkaufsliste und dein Kochkalender lesen oder aktualisieren kann.",
+      "title": "Noch keine Token"
+    },
+    "intro_before": "Persönliche Zugriffstoken für externe Agenten (Claude Desktop, Cursor, Codex",
+    "intro_dev": "und andere Model Context Protocol-Clients",
+    "intro_middle": "), die sich verbinden mit",
+    "intro_see": "Siehe",
+    "just_created": {
+      "title": "Token erstellt:",
+      "warn": "Kopieren Sie das jetzt. Es wird nicht noch einmal angezeigt.",
+      "copy": "Kopieren",
+      "saved": "Es wurde gespeichert"
+    },
+    "row": {
+      "scopes_label": "Scopes:",
+      "scopes_none": "Keine",
+      "never": "Niemals",
+      "just_now": "gerade eben",
+      "min_ago": "vor {n} Monaten",
+      "hr_ago": "vor {n} Stunden",
+      "day_ago": "vor {n} Tagen",
+      "last_used": "zuletzt verwendet {when}",
+      "expires": "läuft ab {when}",
+      "revoke_title": "Token widerrufen"
+    },
+    "form": {
+      "new_token": "Neues Token",
+      "name": "Name",
+      "name_ph": "z. B. claude-desktop",
+      "scopes": "Scopes",
+      "expiry": "Gültig bis",
+      "expiry_30": "In 30 Tagen",
+      "expiry_90": "In 90 Tagen",
+      "expiry_365": "In einem Jahr",
+      "expiry_never": "Keine Ablaufdatum",
+      "check_title": "Bestätige, dass du es bist",
+      "check_message": "Gib dein Passwort ein, um dieses Token zu erstellen. Mit einem Token kann eine App dein Konto nutzen, bis es abläuft oder du es widerrufst.",
+      "check_message_sso": "Da du dich über Single Sign-On anmeldst, ist für die Erstellung eines Tokens eine Anmeldung innerhalb der letzten 15 Minuten erforderlich. Sollte seit der letzten Anmeldung bereits mehr Zeit vergangen sein, melde dich bitte zunächst ab und dann erneut an.",
+      "cancel": "Abbrechen",
+      "create": "Erstellen",
+      "creating": "Wird erstellt…"
+    },
+    "confirm": {
+      "revoke_title": "„{name}“ widerrufen?",
+      "revoke_msg": "Jeder Client, der dieses Token verwendet, verliert sofort den Zugriff.",
+      "revoke_confirm": "Widerrufen"
+    },
+    "toast": {
+      "load_failed": "Die Token konnten nicht geladen werden",
+      "scope_required": "Wähle mindestens einen Bereich aus.",
+      "name_required": "Geben Sie einen Namen ein.",
+      "create_failed": "Das Token konnte nicht erstellt werden",
+      "revoke_failed": "Das Token konnte nicht widerrufen werden",
+      "revoked": "Token widerrufen",
+      "copied": "In die Zwischenablage kopiert",
+      "copy_failed": "Konnte es nicht kopieren."
+    }
+  },
+  "recipe_view_ct": {
+    "toast": {
+      "diary_updated": "Tagebucheintrag aktualisiert"
+    }
+  },
+  "cookdiary_page": {
+    "view_week": "Woche",
+    "week": {
+      "summary": "Der Plan für diese Woche",
+      "planned": "Geplant",
+      "to_buy": "Kaufen",
+      "in_pantry": "In den Vorräten",
+      "uses_up": "Aufgebraucht",
+      "build_list": "Einkaufsliste erstellen",
+      "update_list": "Einkaufsliste aktualisieren",
+      "any_day_title": "An einem beliebigen Tag dieser Woche",
+      "any_day_card": "{name}, an einem beliebigen Tag dieser Woche",
+      "any_day_toggle": "Ein beliebiger Tag in dieser Woche",
+      "any_day_badge": "Jeden Tag",
+      "pick_day": "Wähle einen Tag aus",
+      "today": "Heute",
+      "cooked": "Gekocht",
+      "stars": "{n} von 5 Sternen",
+      "meal_breakfast": "Frühstück",
+      "meal_lunch": "Mittagessen",
+      "meal_dinner": "Abendessen",
+      "meal_snack": "Snack",
+      "mark_cooked": "Als „gekocht“ markieren",
+      "nothing_cooked": "Nichts gekocht",
+      "this_week": "Diese Woche",
+      "next_week": "Nächste Woche",
+      "last_week": "Letzte Woche",
+      "previous": "Vorherige Woche",
+      "next": "Nächste Woche",
+      "go_this_week": "Gehe zu „Diese Woche“",
+      "go_uses_up": "Gehe zu Aufgebraucht",
+      "uses_up_title": "Aufgebraucht",
+      "uses_up_sub": "Läuft bald ab",
+      "days_left": "{n, plural, =0 {Today} one {# verbleibender Tag} other {# verbleibende Tage}}",
+      "in_plan": "In {names}",
+      "idea_uses": "Verwendet {items}",
+      "plan": "Plan",
+      "plan_recipe": "Plan {name}",
+      "build_my_week": "Meine Woche planen"
+    },
+    "servings": "Portionen",
+    "servings_count": "{count, plural, one {# Portion} other {# Portionen}}",
+    "plan_it": "Planen",
+    "servings_set": "Portionen festlegen",
+    "servings_clear": "Portionen zurücksetzen",
+    "edit_plan": "Plan bearbeiten"
+  },
+  "pantry_editor": {
+    "title_add": "Vorratsartikel hinzufügen",
+    "title_edit": "Vorratsartikel bearbeiten",
+    "cards": {
+      "photo": "Foto",
+      "basic_info": "Grundlegende Informationen",
+      "inventory": "Bestand",
+      "category": "Kategorie",
+      "notes": "Notizen",
+      "nutrition": "Ernährung",
+      "danger": "Gefahrenzone"
+    },
+    "fields": {
+      "name": "Name",
+      "name_placeholder": "Universalmehl",
+      "brand": "Marke",
+      "brand_placeholder": "z. B. König Artus",
+      "barcode": "Barcode",
+      "serving_size": "Portionsgröße",
+      "serving_unit": "Einheit",
+      "on_hand": "Auf Lager",
+      "in_stock": "Auf Lager",
+      "in_stock_desc": "Gibt auf jeder Rezeptkarte die Angabe „X / Y in den Vorräten“ an.",
+      "category_none": "Keine",
+      "notes_placeholder": "Wo man es aufbewahrt, das Verfallsdatum, sonst noch etwas…"
+    },
+    "actions": {
+      "share_to_off": "Teilen auf „Aus“ setzen",
+      "refresh_off": "Aktualisierung aus der Position „Aus“",
+      "refresh_usda": "Aktualisierung vom USDA",
+      "uploading": "Wird hochgeladen…",
+      "loading": "Wird geladen…",
+      "submitted": "Gesendet!",
+      "updated": "Aktualisiert!",
+      "show_all_nutrients": "Alle Nährstoffe anzeigen",
+      "show_less": "Weniger anzeigen",
+      "remove": "Aus den Vorräten entfernen"
+    },
+    "linked": {
+      "linked": "Verknüpft: Eine Änderung der Portionsgrößen führt zu einer proportionalen Anpassung der Nährstoffmengen",
+      "unlinked": "Nicht verknüpft: Die Nährwertangaben bleiben unverändert, wenn du die Portionsgröße änderst"
+    },
+    "errors": {
+      "name_required": "Der Name ist ein Pflichtfeld",
+      "save_failed": "Das Speichern ist fehlgeschlagen",
+      "off_lookup_failed": "OFF-Abfrage fehlgeschlagen",
+      "off_not_found": "Nicht auf Open Food Facts gefunden",
+      "share_no_barcode": "Einen Barcode hinzufügen, um ihn zu teilen",
+      "refresh_no_barcode": "Fügen Sie zunächst einen Barcode hinzu oder scanne einen ein"
+    }
+  },
+  "settings_added": {
+    "food_sources": {
+      "section": "Lebensmittelquellen"
+    },
+    "off": {
+      "section": "Open Food Facts",
+      "enable": "„Open Food Facts“ aktivieren",
+      "enable_desc": "Suche Barcodes in der globalen, durch Crowdsourcing erstellten Lebensmitteldatenbank. Für die Suche ist kein Konto erforderlich; ein Konto wird nur benötigt, um Änderungen über „Share to OFF“ hochzuladen.",
+      "search_language": "Suchsprache",
+      "search_country": "Land suchen",
+      "upload_country": "Land des Uploads",
+      "username": "Benutzername des Kontos",
+      "username_hint": "Optional – wird nur zum Hochladen von Änderungen benötigt.",
+      "password": "Konto-Passwort",
+      "create_account": "Ein OFF-Konto erstellen →"
+    },
+    "usda": {
+      "section": "USDA FoodData Central",
+      "enable": "USDA FoodData aktivieren",
+      "enable_desc": "Durchsuche die USDA-Ernährungsdatenbank, wenn du Vorräte hinzufügst.",
+      "get_key": "Kostenlosen API-Schlüssel anfordern →",
+      "api_key": "API-Schlüssel"
+    },
+    "barcode_scanner": {
+      "section": "Barcode-Scanner",
+      "beep": "Signalton beim Scannen",
+      "beep_desc": "Kurzer Bestätigungston, wenn ein Barcode erkannt wird.",
+      "flashlight": "Taschenlampe automatisch aktivieren",
+      "flashlight_desc": "Den Blitz der Rückkamera automatisch einschalten, wenn der Scanner geöffnet wird (nur Webversion – die native App nutzt die eigenen Steuerelemente der Kamera-Benutzeroberfläche des Betriebssystems)."
+    },
+    "federation": {
+      "section": "NutriTrace Federation"
+    }
+  },
+  "accept_invite": {
+    "title": "Konto erstellen",
+    "verifying": "Überprüfung der Einladung…",
+    "invalid_link": "Dieser Einladungslink ist ungültig oder abgelaufen. Bitte deinen Administrator um einen neuen Link.",
+    "success": "Konto erstellt! Weiterleitung wird durchgeführt…",
+    "intro": "Du wurdest zu CookTrace eingeladen. Wähle einen Benutzernamen und ein Passwort, um loszulegen.",
+    "intro_with_email": "Du wurdest unter <strong>{email}</strong> eingeladen. Wähle einen Benutzernamen und ein Passwort aus, um loszulegen.",
+    "username_label": "Benutzername *",
+    "username_placeholder": "Wähle einen Benutzernamen aus",
+    "full_name_label": "Vollständiger Name (optional)",
+    "full_name_placeholder": "Dein Name",
+    "password_label": "Passwort *",
+    "confirm_label": "Passwort bestätigen *",
+    "submit": "Konto erstellen",
+    "creating": "Konto wird erstellt…",
+    "errors": {
+      "username_required": "Benutzername ist erforderlich",
+      "failed": "Das Anlegen des Kontos ist fehlgeschlagen"
+    }
+  },
+  "settings_page": {
+    "toast": {
+      "copy_failed": "Das Kopieren ist nicht möglich. Markiere den Text und kopiere ihn selbst.",
+      "no_log_file": "Es gibt noch keine Protokolldatei. Aktiviere zunächst den Diagnosemodus und stelle das Problem nach."
+    },
+    "profile_hero": {
+      "admin_badge": "Admin",
+      "tap_to_setup": "Tippen Sie hier, um Ihr Profil einzurichten"
+    },
+    "group": {
+      "display": "Anzeige",
+      "integrations": "Verknüpfungen",
+      "admin": "Admin"
+    },
+    "appearance": {
+      "theme": "Thema",
+      "accent_color": "Akzentfarbe",
+      "navigation_style": "Navigationsstil",
+      "persistent_sidebar": "Permanente Seitenleiste",
+      "persistent_sidebar_desc": "Die Seitenleiste bleibt geöffnet und verschiebt den Seiteninhalt, anstatt ihn zu überlagern.",
+      "start_page": "Startseite",
+      "reduce_motion": "Animationen reduzieren",
+      "page_banners": "Seitenbanner",
+      "page_banners_desc": "Kopfzeilenstil am oberen Rand jeder Seite. „Animiert“ ist eine kompakte Leiste mit Farbverlauf und einem ausgewählten Bewegungsstil; „Farbverlauf“ ist dieselbe Leiste, jedoch statisch; „Aus“ ist eine schlichte Kopfzeile im Glas-Look.",
+      "banner_animated": "Animiert",
+      "banner_gradient": "Farbverlauf",
+      "banner_off": "Aus",
+      "animation_style_desc": "„Shimmer“ ist ein sanftes, weißes Fließen, „Drift“ eine langsame Farbwechselbewegung, „Pulse“ ein sanftes Atmen und „Aurora“ eine sanft getönte Lichtwolke. Alle stehen ganz im Zeichen von „Animationen reduzieren“.",
+      "anim_shimmer": "Shimmer",
+      "anim_drift": "Drift",
+      "anim_pulse": "Pulse",
+      "anim_aurora": "Aurora",
+      "animation_style": "Animationsstil"
+    },
+    "regional": {
+      "language": "Sprache",
+      "language_desc": "Sprache der Benutzeroberfläche. Die Übersetzung kann ein oder zwei Versionen hinter dem englischen Original zurückliegen; fehlende Strings werden auf Englisch angezeigt.",
+      "date_format": "Datumsformat",
+      "date_natural": "D MMM YYYY",
+      "time_format": "Zeitformat",
+      "measurement_system": "Maßsystem",
+      "imperial": "Imperial",
+      "metric": "Metrisch",
+      "energy": "Energie"
+    },
+    "cooking": {
+      "default_servings": "Standardportionen",
+      "show_shared": "Geteilte Rezepte in meiner Hauptliste anzeigen",
+      "url_import_engine": "URL-Import-Engine",
+      "url_engine_desc_standard_html": "<strong>Standard</strong> liest die „schema.org/Recipe“-Daten der Seite aus. Kostenlos und schnell; funktioniert auf den meisten großen Rezept-Websites.",
+      "url_engine_desc_enhanced_html": "<strong>Enhanced</strong> nutzt „Recipe-Scrapers“, das über webseitenspezifische Extraktoren für etwa 300 beliebte Websites verfügt und bei allen anderen auf schema.org zurückgreift.",
+      "url_engine_desc_smart_html": "<strong>Smart</strong> übermittelt die Seite an Ihre Trace-KI. Das geht zwar langsamer und verbraucht Ihr KI-Kontingent, aber es werden Rezepte von Websites abgerufen, die Scraper blockieren oder ihre Inhalte in nicht standardkonformem Markup verbergen.",
+      "engine_standard": "Standard",
+      "engine_enhanced": "Enhanced",
+      "engine_enhanced_server_suffix": " (server required)",
+      "engine_smart": "Smart",
+      "engine_smart_required_suffix": " (Trace AI required)",
+      "smart_note": "„Smart“ leitet jeden URL-Import an deine KI weiter, die das Token-Kontingent deines Anbieters beansprucht. Die Modi „Standard“ und „Erweitert“ sind kostenlos und decken die meisten Websites ab; Du solltest „Smart“ daher nur als Ausweichlösung nutzen.",
+      "enhanced_fallback": "Enhanced Fallback",
+      "enhanced_fallback_desc": "Wenn der Server nicht erreichbar ist oder „recipe-scrapers“ nicht installiert ist, greife auf diese Alternative zurück.",
+      "shopping_list": "Einkaufsliste",
+      "default_grouping": "Standardgruppierung",
+      "group_by_aisle": "Nach Gang",
+      "group_by_recipe": "Nach Rezept",
+      "group_by_flat": "Wohnung",
+      "checked_items": "Markierte Elemente",
+      "sink_to_bottom": "Auf den Grund sinken",
+      "hide": "Ausblenden"
+    },
+    "pantry_search": {
+      "section": "Vorräte durchsuchen",
+      "default_source": "Standard-Suchquelle",
+      "default_source_desc": "Mit welchem Quell-Chip die „Vorräte“-Seite geöffnet wird. Alle Anfragen werden auf jede aktivierte Datenbank verteilt; „Meine Vorräte“ startet in Ihrer lokalen Bibliothek.",
+      "source_all": "Alle",
+      "source_local": "Meine Vorräte"
+    },
+    "off": {
+      "section": "Open Food Facts",
+      "enable": "„Open Food Facts“ aktivieren",
+      "search_language": "Suchsprache",
+      "search_country": "Land suchen",
+      "upload_country": "Land des Uploads",
+      "auto": "Auto",
+      "account_username": "Benutzername des Kontos",
+      "off_username_ph": "OFF Benutzername",
+      "account_password": "Konto-Passwort",
+      "off_password_ph": "OFF Passwort"
+    },
+    "usda": {
+      "section": "USDA FoodData Central",
+      "enable": "USDA FoodData aktivieren",
+      "api_key": "API-Schlüssel",
+      "api_key_ph": "Fügen Sie hier Ihren USDA-API-Schlüssel ein"
+    },
+    "nutritrace": {
+      "section": "NutriTrace"
+    },
+    "scanner": {
+      "section": "Barcode Scanner",
+      "beep_on_scan": "Signalton beim Scannen"
+    },
+    "diag": {
+      "mode": "Diagnosemodus",
+      "view_logs": "Diagnoseprotokolle anzeigen",
+      "logs_desc_prefix": "Aktuelle Log-Einträge aus der Konsole der App. Nützlich für Fehlerberichte; kopieren oder in einem ",
+      "logs_desc_github": "GitHub-Issue",
+      "logs_desc_android": " Auf Android-Geräten mit aktiviertem Diagnosemodus kannst du außerdem die gespeicherte Protokolldatei oder einen erfassten Absturzbericht weiterleiten.",
+      "logs_desc_suffix": " Es wird nichts automatisch verschickt.",
+      "crash_available": "Crash-Bericht verfügbar"
+    },
+    "about": {
+      "app_name": "CookTrace",
+      "federation_prefix": "Optionale Föderation mit ",
+      "federation_suffix": " zur Ernährungserfassung",
+      "family_line_prefix": "Teil der ",
+      "family_line_suffix": " Familie"
+    },
+    "support": {
+      "lead": "CookTrace ist kostenlos und wird es auch immer bleiben. Die Unterstützung ist optional und schaltet niemals zusätzliche Funktionen frei.",
+      "other_ways": "Weitere Möglichkeiten, zu helfen",
+      "star": "Auf GitHub mit einem Stern markieren",
+      "star_desc": "Über Sterne werden selbst gehostete Projekte gefunden.",
+      "report_bug": "Fehler melden",
+      "report_bug_desc": "Ein übersichtlicher Bericht hilft allen, die auf dasselbe Problem stoßen.",
+      "translate": "Helfen Sie mit beim Übersetzen",
+      "translate_desc": "Machen Sie CookTrace auf Weblate in Ihrer Sprache nutzbar."
+    },
+    "custom_color": {
+      "saturation": "Sättigung",
+      "lightness": "Helligkeit",
+      "hex_code": "Hex Code",
+      "apply": "Farbe anwenden"
+    }
+  },
+  "backup_page": {
+    "toast": {
+      "deleted": "Sicherung gelöscht",
+      "restored_reloading": "Backup wiederhergestellt. Wird neu geladen.",
+      "all_data_cleared": "Alle Daten gelöscht",
+      "clear_failed": "Konnte nicht gelöscht werden",
+      "all_settings_cleared": "Alle Einstellungen wurden zurückgesetzt",
+      "exported": "Daten exportiert",
+      "backup_saved": "Sicherung gespeichert",
+      "imported_reloading": "Daten importiert. Wird neu geladen.",
+      "imported": "Daten importiert",
+      "imported_count": "{added, plural, =0 {Nichts hinzugefügt.} one {# Element hinzugefügt.} other {# Elemente hinzugefügt.}}{already, plural, =0 {} one { # gibt es bereits.} other { # gibt es bereits.}}",
+      "imported_settings_only": "Einstellungen wurden importiert. Diese Datei enthält keine Rezepte oder sonstige Daten.",
+      "import_too_large": "Diese Datei ist zu groß für den Server oder den davor geschalteten Proxy. Verwenden Sie stattdessen die vollständige Sicherung.",
+      "not_an_export": "Diese Datei ist kein CookTrace-Export."
+    },
+    "full_backup": "Vollständige Sicherung",
+    "auto_backup": "Automatische Datensicherung",
+    "env_lock_pill": "Durch env gesperrt",
+    "env_lock_title": "Durch die Umgebungsvariablen BACKUP_SCHEDULE / BACKUP_TIME / BACKUP_RETENTION gesperrt",
+    "schedule": "Zeitplan",
+    "daily": "Täglich",
+    "weekly": "Wöchentlich",
+    "monthly": "Monatlich",
+    "time": "Zeit",
+    "keep_last": "Letzte Version beibehalten",
+    "zone_differs": "Die Backups werden um {time} in der Zeitzone {zone} ausgeführt, was an Ihrem Standort der {local} entspricht. Mit der Option „Meine Zeitzone verwenden“ werden sie um {time} nach Ihrer Uhrzeit ausgeführt.",
+    "use_my_zone": "Meine Zeitzone verwenden",
+    "col_name": "Name",
+    "col_created": "Erstellt",
+    "col_size": "Größe",
+    "restore_from_zip": "Aus ZIP wiederherstellen",
+    "portable_json": "Portabler JSON-Export",
+    "export_json": "JSON exportieren",
+    "import_json": "JSON importieren",
+    "danger_zone": "Gefahrenzone",
+    "clear_all_data": "Alle Daten löschen",
+    "clear_all_settings": "Alle Einstellungen löschen"
+  },
+  "settings_import_nt": {
+    "toast": {
+      "pick_pantry_first": "Wähle ein Lebensmittel aus, zu dem diese als Varianten hinzugefügt werden sollen.",
+      "name_generic_first": "Geben Sie zuerst dem neuen generischen Artikel einen Namen."
+    },
+    "federation_disabled": "NutriTrace Federation deaktiviert",
+    "import_from_nt": "Aus NutriTrace importieren",
+    "select_all": "Alles auswählen",
+    "select_none": "Keine auswählen",
+    "import_as": "Als importieren",
+    "mode_flat": "Neue Artikel für die Wohnung",
+    "mode_variants_existing": "Varianten eines vorhandenen Vorratsartikels",
+    "mode_variants_new": "Varianten eines neuen generischen Artikels",
+    "mark_in_stock": "Importierte Artikel als „auf Lager“ kennzeichnen",
+    "cancel": "Abbrechen",
+    "import_more": "Mehr importieren"
+  },
+  "settings_email_ct": {
+    "toast": {
+      "smtp_host_required": "Geben Sie zuerst den SMTP-Host ein.",
+      "invalid_email": "Geben Sie eine gültige E-Mail-Adresse ein."
+    },
+    "hint": "Wird für das Zurücksetzen von Passwörtern und für Benutzereinladungen verwendet",
+    "smtp_host": "SMTP Host",
+    "port": "Port",
+    "username": "Email oder Benutzername",
+    "username_ph": "SMTP Benutzername oder Email",
+    "password": "Passwort",
+    "password_ph": "SMTP Passwort oder App-Passwort",
+    "from_address": "Absenderadresse",
+    "send_test_email": "Test-E-Mail senden",
+    "cancel": "Abbrechen",
+    "send": "Senden"
+  },
+  "settings_trace_ct": {
+    "toast": {
+      "fill_fields": "Geben Sie zunächst den Anbieter, den API-Schlüssel und das Modell ein.",
+      "fill_fields_custom": "Geben Sie zunächst die Basis-URL und das Modell ein.",
+      "connected": "Trace verbunden"
+    },
+    "enable_assistant": "Trace-Assistent aktivieren",
+    "provider": "Provider",
+    "base_url": "Basis-URL",
+    "base_url_desc": "Die Adresse Ihres Anbieters, mit oder ohne /v1",
+    "test_connection": "Verbindung testen",
+    "test_connection_desc": "Prüft, ob Trace Ihren Anbieter erreichen kann. Sobald die Prüfung erfolgreich ist, wird die Chat-Schaltfläche angezeigt.",
+    "test_connection_desc_locked": "Überprüft, ob Trace den KI-Anbieter des Servers erreichen kann.",
+    "test": "Test",
+    "testing": "Test…",
+    "model": "Modell",
+    "custom_model_id": "Custom Model ID",
+    "assistant_name": "Name des Assistenten",
+    "assistant_name_ph": "Trace",
+    "chef_hat": "Kochmütze",
+    "env_lock_banner": "Die Konfiguration erfolgt über Umgebungsvariablen; Änderungen sind deaktiviert.",
+    "enable_desc": "Ein schwebender Chat-Button auf jeder Seite, sobald der Verbindungstest erfolgreich abgeschlossen ist. Verwendet Ihren eigenen Schlüssel des KI-Anbieters, der niemals weitergegeben wird.",
+    "enable_desc_locked": "Auf jeder Seite wird eine schwebende Chat-Schaltfläche angezeigt. Der Server stellt die KI bereit.",
+    "server_default": "Server-Standardeinstellung",
+    "smart_log": "Smart Log",
+    "voice_lang": "Sprache für die Spracheingabe",
+    "voice_lang_desc": "Sprache, auf die das Mikrofon achtet. Standardmäßig ist die Sprache Ihres Geräts eingestellt. Ändern Sie diese Einstellung, wenn Sie eine andere Sprache sprechen als die, auf die Ihr Gerät eingestellt ist.",
+    "voice_langs": {
+      "auto": "Auto (Gerätesprache verwenden)",
+      "en_US": "Englisch (USA)",
+      "en_GB": "Englisch (UK)",
+      "it_IT": "Italienisch",
+      "es_ES": "Spanisch (Spanien)",
+      "es_MX": "Spanisch (Mexiko)",
+      "fr_FR": "Französisch",
+      "de_DE": "Deutsch",
+      "pt_BR": "Portugiesisch (Brasilien)",
+      "pt_PT": "Portugiesisch (Portugal)",
+      "nl_NL": "Niederländisch",
+      "pl_PL": "Polnisch",
+      "ru_RU": "Russisch",
+      "sv_SE": "Schwedisch",
+      "da_DK": "Dänisch",
+      "nb_NO": "Norwegisch",
+      "fi_FI": "Finnisch",
+      "cs_CZ": "Tschechisch",
+      "tr_TR": "Türkisch",
+      "ja_JP": "Japanisch",
+      "ko_KR": "Koreanisch",
+      "zh_CN": "Chinesisch (vereinfacht)",
+      "zh_TW": "Chinesisch (traditionell)",
+      "hi_IN": "Hindi",
+      "ar_SA": "Arabisch"
+    }
+  },
+  "settings_users_ct": {
+    "toast": {
+      "invite_revoked": "Einladung widerrufen",
+      "invite_email_or_blank": "Gebe eine gültige E-Mail-Adresse ein oder lasse das Feld leer, um einen Link zum Teilen zu erhalten.",
+      "cant_create_invite": "Die Einladung konnte nicht erstellt werden."
+    },
+    "pending_invites": "Ausstehende Einladungen",
+    "require_strong_passwords": "Sichere Passwörter vorschreiben",
+    "session_duration": "Sitzungsdauer",
+    "session_never": "Unbegrenzt gültig",
+    "disable_um": "Benutzerverwaltung deaktivieren",
+    "enable_um": "Benutzerverwaltung aktivieren",
+    "create_admin_account": "Administratorkonto erstellen"
+  },
+  "settings_kitchens_ct": {
+    "toast": {
+      "kitchen_deleted": "Küche gelöscht",
+      "can_edit_now": "{name} kann freigegebene Rezepte bearbeiten",
+      "read_only_now": "{name} kann freigegebene Rezepte lesen",
+      "all_can_edit": "Jeder kann freigegebene Rezepte bearbeiten",
+      "all_read_only": "Geteilte Rezepte sind wieder schreibgeschützt"
+    },
+    "um_required": "Benutzerverwaltung erforderlich",
+    "create_new_kitchen": "Eine neue Küche erstellen",
+    "new_name_ph": "Die Küche der Familie Smith",
+    "owner_badge": "Chefkoch",
+    "role_cook": "Küchenhilfe",
+    "role_sous": "Sous Chef",
+    "role_owner": "Chefkoch",
+    "role_for": "Rolle für {name}",
+    "invite_role": "Rolle des neuen Mitglieds",
+    "hand_over": "Zum Chefkoch werden",
+    "roles_help": "Wer kann was in dieser Küche tun:",
+    "role_help_owner": "lädt Personen ein und entfernt sie, legt Rollen fest und kann die „Küche“ löschen",
+    "role_help_sous": "bearbeitet die darin veröffentlichten Rezepte und Kochbücher",
+    "role_help_cook": "Kocht daraus, nur zum Lesen, und damit fängt jeder an",
+    "everyone_edits": "Jeder darf bearbeiten",
+    "nobody_edits": "Alle als schreibgeschützt markieren",
+    "remove": "Entfernen",
+    "remove_member": "Entferne {name} aus dieser Küche",
+    "leave": "Verlassen",
+    "invite_username_ph": "Benutzername zum Einladen",
+    "delete_kitchen": "„Küche“ löschen"
+  },
+  "settings_import_ct": {
+    "import_section": "Aus einer anderen App importieren",
+    "import_desc_html": "Laden Sie einfach eine ZIP-Datei mit einem <strong>Mealie</strong>-Backup, einen <strong>Tandoor</strong>-Export oder ein <strong>Paprika</strong> <code>.paprikarecipes</code> Datei hoch. Wir scannen die Datei, zeigen Ihnen den gesamten Inhalt an und lassen Sie auswählen, welche Rezepte Sie importieren möchten.",
+    "select_all": "Alles auswählen",
+    "select_none": "Keine auswählen",
+    "transfer_images": "Bilder aus dem Archiv übertragen",
+    "keep_tags": "Behalte die Tags aus der Quelle bei",
+    "opt_replace": "Durch die importierte Version ersetzen",
+    "opt_force": "Duplikate zulassen",
+    "cancel": "Abbrechen",
+    "import_another": "Ein anderes importieren",
+    "dup_label": "Wenn ein Rezept bereits vorhanden ist",
+    "opt_skip": "Überspringen",
+    "summary_all": "Importiert {count, plural, one {# Rezept} other {# Rezepte}}",
+    "summary_partial": "{imported} von {total} Rezepten importiert",
+    "summary_find": "Sie finden sie auf der Registerkarte „Rezepte“.",
+    "summary_dupes": "{count, plural, one {# Duplikat übersprungen} other {# Duplikate übersprungen}}",
+    "summary_failed": "{count, plural, one {# Rezept konnte nicht importiert werden.} other {# Rezept konnte nicht importiert werden.}}",
+    "dupes_heading": "Duplikate wurden übersprungen",
+    "dupes_hint": "Ein Rezept mit demselben Namen oder derselben Quellenangabe existiert bereits. Um diese dennoch zu importieren, stellen Sie unter „Wenn ein Rezept bereits existiert“ die Option „Duplikate zulassen“ ein und führen Sie den Import erneut durch.",
+    "failed_heading": "Nicht importiert",
+    "toast_imported": "Importiert {count, plural, one {# Rezept} other {# Rezepte}}"
+  },
+  "settings_federation_ct": {
+    "toast": {
+      "url_token_required": "Geben Sie zunächst eine URL und ein Zugriffstoken ein."
+    },
+    "connect_to_nt": "Mit NutriTrace verbinden",
+    "instance_url": "Instanz-URL",
+    "access_token": "Zugriffstoken",
+    "access_token_ph": "Bearer-Token von NutriTrace"
+  },
+  "settings_nutrition_ct": {
+    "visibility": "Sichtbarkeit der Nährwertangaben",
+    "defaults": "Standardwerte",
+    "show_all": "Alle anzeigen",
+    "facts_column": "Rechte Spalte",
+    "facts_column_desc": "% des Tagesbedarfs oder die Menge in 100 g (100 ml bei Getränken), damit Produkte mit unterschiedlichen Portionsgrößen leicht miteinander verglichen werden können.",
+    "facts_column_dv": "% des Tagesbedarfs",
+    "facts_column_per100": "Pro 100 g"
+  },
+  "settings_auth_extra": {
+    "toast": {
+      "issuer_client_required": "Geben Sie die URL des Ausstellers und die Client-ID ein.",
+      "redirect_required": "Fügen Sie mindestens eine Redirect-URI hinzu.",
+      "cant_reach_server": "Der Server konnte nicht erreicht werden.",
+      "provider_deleted": "Anmeldeanbieter gelöscht",
+      "need_active_provider": "Fügen Sie mindestens einen aktiven OIDC-Anbieter hinzu, bevor Sie die Anmeldung per Passwort deaktivieren."
+    },
+    "user_mgmt_required": "Eine Benutzerverwaltung ist erforderlich",
+    "admin_only": "Nur für Administratoren",
+    "discovery_ok": "Discovery OK",
+    "discovery_failed": "Discovery fehlgeschlagen",
+    "provider_type": "Anbietertyp",
+    "display_name": "Anzeigename",
+    "scope": "Scope",
+    "token_endpoint_auth_method": "Authentifizierungsmethode für Token-Endpunkt",
+    "auto_link_desc_html": "Wenn der IdP <code>email_verified=true</code> angibt und die E-Mail-Adresse mit einem bestehenden CookTrace-Benutzer übereinstimmt, werden diese bei der ersten SSO-Anmeldung im Hintergrund miteinander verknüpft. Es wird empfohlen, diese Option für jeden IdP zu aktivieren, dem Sie bei der Überprüfung von E-Mail-Adressen vertrauen.",
+    "provider_active": "aktiver Provider",
+    "admin_group_value_ph": "CookTraceAdmins",
+    "cancel": "Abbrechen",
+    "allow_password_login": "Passwort-Anmeldung zulassen",
+    "env_locked_html": "<br /><em>Gesperrt durch die Umgebungsvariable <code>OIDC_ENABLE_EMAIL_PASSWORD_LOGIN</code>.</em>"
+  },
+  "settings_webhooks": {
+    "intro": "Ausgehende Webhooks benachrichtigen einen anderen Dienst, sobald in CookTrace etwas passiert: ein Rezept wurde zubereitet, die Einkaufsliste ist vollständig abgearbeitet oder ein Vorratsartikel ist aufgebraucht. Jeder Webhook löst einen signierten HTTP-POST-Aufruf an eine von Ihnen angegebene URL aus.",
+    "disabled_notice": "Webhooks sind auf diesem Server nicht aktiviert. Ein Webhook kann zwar dennoch erstellt werden, wird jedoch erst ausgelöst, wenn WEBHOOKS_ENABLED=1 gesetzt ist.",
+    "just_created": {
+      "title": "Webhook erstellt:",
+      "warn": "Notieren Sie sich diesen Geheimcode jetzt, er wird nicht noch einmal angezeigt. Du benötigst ihn, um die Signatur bei Übertragung zu überprüfen.",
+      "copy": "Kopieren",
+      "saved": "Wurde gespeichert"
+    },
+    "empty": {
+      "title": "Noch keine Webhooks",
+      "desc": "Erstellen Sie einen, um einen anderen Dienst zu benachrichtigen, wenn etwas passiert."
+    },
+    "row": {
+      "last_delivery": "letzte Übertragung {when}",
+      "never": "Nie",
+      "just_now": "gerade eben",
+      "min_ago": "vor {n} Monaten",
+      "hr_ago": "vor {n} Stunden",
+      "day_ago": "vor {n} Tagen",
+      "status_success": "zugestellt",
+      "status_failed": "fehlgeschlagen",
+      "test_title": "Ein Testereignis senden",
+      "enabled_title": "Aktiviert",
+      "delete_title": "Webhook löschen"
+    },
+    "form": {
+      "new_webhook": "Neuer Webhook",
+      "url": "Ziel-URL *",
+      "url_ph": "https://example.com/webhook",
+      "events": "Events *",
+      "secret_label": "Secret (Optional)",
+      "secret_ph": "Leer lassen, um einen zu generieren",
+      "cancel": "Abbrechen",
+      "create": "Webhook erstellen",
+      "creating": "Wird erstellt…"
+    },
+    "confirm": {
+      "delete_title": "Diesen Webhook löschen?",
+      "delete_msg": "Dies lässt sich nicht rückgängig machen. Das Ziel erhält ab sofort keine Ereignisse mehr.",
+      "delete_confirm": "Löschen"
+    },
+    "toast": {
+      "load_failed": "Die Webhooks konnten nicht geladen werden",
+      "url_required": "Geben Sie eine Ziel-URL ein.",
+      "event_required": "Wähle mindestens eine Event aus.",
+      "create_failed": "Der Webhook konnte nicht erstellt werden",
+      "update_failed": "Der Webhook konnte nicht aktualisiert werden",
+      "delete_failed": "Der Webhook konnte nicht gelöscht werden",
+      "deleted": "Webhook gelöscht",
+      "test_failed": "Das Testereignis konnte nicht übertragen werden",
+      "test_delivered": "Test-Ereignis übertragen",
+      "copied": "In die Zwischenablage kopiert",
+      "copy_failed": "Das Kopieren ist nicht möglich. Markiere den Text und kopiere ihn selbst."
+    }
+  },
+  "settings_server_conn": {
+    "toast": {
+      "enter_url": "Geben Sie die Adresse Ihres Servers ein.",
+      "enter_credentials": "Gib deinen Benutzernamen und dein Passwort ein.",
+      "sync_failed": "Die Synchronisierung ist fehlgeschlagen",
+      "sync_unknown": "unbekannter Fehler",
+      "connected_reloading": "Verbunden. Wird neu geladen.",
+      "synced": "Synchronisiert",
+      "pushed_all": "Alle an den Server gesendeten Daten",
+      "logged_out_reloading": "Abgemeldet. Wird neu geladen.",
+      "disconnected_reloading": "Verbindung unterbrochen. Wird neu geladen."
+    },
+    "state_connected": "Verbunden",
+    "last_synced": "Zuletzt synchronisiert",
+    "state_local": "Lokaler Modus",
+    "server_url": "Server-URL",
+    "username": "Benutzername",
+    "username_ph": "Dein Benutzername",
+    "password": "Passwort",
+    "password_ph": "Dein Passwort",
+    "sync_options": "Synchronisierungsoptionen",
+    "upload_phone_to_server": "Handy auf Server hochladen",
+    "download_server_to_phone": "Server auf Handy herunterladen",
+    "merge_both": "Beide zusammenführen",
+    "cancel": "Abbrechen",
+    "continue": "Weiter"
+  },
+  "settings_notifications": {
+    "toast": {
+      "test_sent": "Test gesendet. Überprüfen Sie Ihren Push-Dienst.",
+      "not_supported": "Dieser Browser unterstützt keine Benachrichtigungen.",
+      "permission_granted": "Benachrichtigungen erlaubt",
+      "permission_denied": "Benachrichtigungen wurden geblockt. Bitte aktivieren Sie sie in den Einstellungen Ihres Browsers."
+    },
+    "device_notifications": "Gerätebenachrichtigungen",
+    "enable_on_device": "Auf diesem Gerät aktivieren",
+    "browser_permission": "Browser-Berechtigung",
+    "push_service": "Push-Dienst",
+    "service": "Service",
+    "svc_none": "Keine",
+    "svc_apprise": "Apprise",
+    "svc_gotify": "Gotify",
+    "apprise_url": "Apprise URL",
+    "gotify_url": "Gotify URL",
+    "app_token": "App Token",
+    "topic": "Thema",
+    "send_test": "Test senden",
+    "reminders": "Erinnerungen",
+    "thaw_alert": "Thaw Alert",
+    "shopping_nudge": "Shopping List Nudge",
+    "comment_replies": "Kommentare und Antworten",
+    "expiration_digest": "Übersicht über abgelaufene Termine",
+    "warn_days_ahead": "Benachrichtige mich so und so viele Tage im Voraus",
+    "delivery_time": "Der Versand erfolgt",
+    "weekly_summary_email": "Wöchentliche Zusammenfassung per E-Mail",
+    "note": "Anmerkung"
+  },
+  "import_url_dialog": {
+    "toast": {
+      "recipe_imported": "Rezept importiert"
     }
   }
 }
