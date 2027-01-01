@@ -1,7 +1,7 @@
 {
   "nav": {
     "recipes": "Rezepte",
-    "pantry": "Speisekammer",
+    "pantry": "Vorräte",
     "diary": "Kalender",
     "shopping": "Einkaufen",
     "manage": "Verwalten",
@@ -297,7 +297,7 @@
         "open_failed": "Die Mirror-Datei kann nicht geöffnet werden ({error}). Bei Suchanfragen wird die öffentliche Open-Food-Facts-Datenbank verwendet, bis diese durch eine Aktualisierung ersetzt wird.",
         "open_failed_air_gap": "Die Mirror-Datei kann nicht geöffnet werden ({error}). Such- und Scanvorgänge schlagen fehl, bis sie durch eine Aktualisierung ersetzt wird.",
         "refresh_now": "Jetzt aktualisieren",
-        "retry": "Erneut versuchen",
+        "retry": "Nochmal",
         "downloading_short": "Herunterladen",
         "syncing_short": "Aktualisieren",
         "refresh_error": "Aktualisierung fehlgeschlagen",
@@ -337,7 +337,7 @@
       "add_user": "+ Benutzer hinzufügen",
       "username": "Benutzername",
       "username_required": "Benutzername *",
-      "full_name": "Vollständiger Name (optional)",
+      "full_name": "Vollständiger Name (Optional)",
       "password_required": "Passwort *",
       "confirm_required": "Bestätigen *",
       "role": "Rolle",
@@ -834,8 +834,23 @@
   },
   "recipe_view_ct": {
     "toast": {
-      "diary_updated": "Tagebucheintrag aktualisiert"
-    }
+      "diary_updated": "Tagebucheintrag aktualisiert",
+      "recipe_deleted": "Rezept gelöscht",
+      "preparing_share": "Vorbereiten zum Teilen",
+      "link_copied": "Link kopiert",
+      "share_unsupported": "Dieser Browser unterstützt keine Freigabe.",
+      "logged_cooked": "Gekocht wurde protokolliert",
+      "plan_cooked": "Gekocht wurde protokolliert und der Plan ist fertig"
+    },
+    "last_edited_by": "Zuletzt bearbeitet von {name}",
+    "shared_chip": "Geteilt",
+    "retry": "Erneut versuchen",
+    "serves": "Reicht für",
+    "yield": "Ergiebigkeit",
+    "tags": "Tags",
+    "step": "Schritt",
+    "notes": "Anmerkungen",
+    "cancel": "Abbrechen"
   },
   "cookdiary_page": {
     "view_week": "Woche",
@@ -978,7 +993,7 @@
     "intro_with_email": "Du wurdest unter <strong>{email}</strong> eingeladen. Wähle einen Benutzernamen und ein Passwort aus, um loszulegen.",
     "username_label": "Benutzername *",
     "username_placeholder": "Wähle einen Benutzernamen aus",
-    "full_name_label": "Vollständiger Name (optional)",
+    "full_name_label": "Vollständiger Name (Optional)",
     "full_name_placeholder": "Dein Name",
     "password_label": "Passwort *",
     "confirm_label": "Passwort bestätigen *",
@@ -1488,6 +1503,239 @@
     "cancel": "Abbrechen",
     "select_all": "Alles auswählen",
     "clear": "Löschen",
-    "failed": "Fehlgeschlagen"
+    "failed": "Fehlgeschlagen",
+    "try_again": "Erneut versuchen"
+  },
+  "manage_units": {
+    "title": "Einheiten",
+    "restore_all": "Alle wiederherstellen",
+    "custom_group": "Benutzerdefiniert",
+    "cancel": "Abbrechen",
+    "save": "Speichern",
+    "custom_badge": "Benutzerdefiniert"
+  },
+  "shopping_page": {
+    "unit": "Einheit"
+  },
+  "pantry_editor_ct": {
+    "unit": "Einheit"
+  },
+  "fail": {
+    "load_units": "Die Einheiten konnten nicht geladen werden",
+    "save_unit": "Die Einheit konnte nicht gespeichert werden",
+    "create_unit": "Die Einheit konnte nicht erstellt werden",
+    "delete_unit": "Die Einheit konnte nicht gelöscht werden"
+  },
+  "done": {
+    "unit_builtin": "„{abbr}“ ist bereits eine vordefinierte Einheit. Wählen Sie eine andere Abkürzung.",
+    "unit_exists": "Die benutzerdefinierte Einheit „{abbr}“ existiert bereits."
+  },
+  "shopping_ui": {
+    "unit_placeholder": "Einheit"
+  },
+  "recipe_view_ui": {
+    "tap_to_convert": "Zum Umrechnen der Einheiten antippen",
+    "original_unit": "Original ({unit})"
+  },
+  "recipe_editor_ui": {
+    "autocalc_partial": "Berechnet auf der Grundlage von {used} von {total} Zutaten ({skipped} übersprungen: keine Vorratsdaten oder Einheitendiskrepanz).",
+    "unit_ph": "einheit"
+  },
+  "settings_backup_ui": {
+    "clear_data_confirm": "Dadurch werden alle deine hier erstellten Inhalte gelöscht: Rezepte mit ihrem Verlauf und den Kommentaren, Vorratsartikel, das Kochtagebuch, die Einkaufsliste, Kochbücher und dein Chat mit Trace. Einstellungen, Anmeldedaten, Kategorien, Einheiten und Küchen bleiben erhalten. Dieser Vorgang kann nicht rückgängig gemacht werden.",
+    "clear_data_about": "Löscht alles, was du hier erstellt hast: Rezepte mit ihrem Verlauf und den Kommentaren, Vorratsartikel, das Kochtagebuch, die Einkaufsliste, Kochbücher und Ihren Chat mit Trace. Einstellungen, Anmeldedaten, Kategorien, Einheiten und Küchen bleiben erhalten."
+  },
+  "settings_defaults": {
+    "desc": "Womit jeder beginnt der noch keine eigene Auswahl getroffen hat in den Bereichen „Regionen & Einheiten“ und „Nahrungsquellen“. Die eigene Wahl hat immer Vorrang, und eine Änderung hier wirkt sich auf alle aus, die noch keine Wahl getroffen haben."
+  },
+  "settings_food_sources_ui": {
+    "country_united_kingdom": "Vereinigtes Königreich",
+    "country_united_states": "Vereinigte Staaten"
+  },
+  "settings_nutrition_ui": {
+    "custom_unit": "Einheit"
+  },
+  "manage_ui": {
+    "desc_units": "Kochstellen. Deaktivieren Sie die Einbaugeräte oder fügen Sie benutzerdefinierte hinzu."
+  },
+  "unit_picker_ui": {
+    "group_volume_us": "Volumen (USA)",
+    "group_volume_metric": "Volumen (Metrisch)",
+    "group_weight_us": "Gewicht (USA)",
+    "group_weight_metric": "Gewicht (Metrisch)",
+    "group_count": "Zähler / Beschreibend",
+    "placeholder": "Einheit",
+    "no_matches": "Keine Übereinstimmungen. Ihr Text wird unverändert gespeichert."
+  },
+  "manage_units_ui": {
+    "delete_message": "Rezepte, in denen diese Einheit bereits verwendet wird, behalten die Abkürzung als Freitext bei.",
+    "reset_title": "Alle integrierten Einheiten wieder aktivieren?",
+    "reset_message": "Stellt alle ausgeblendeten Standardelemente wieder her. Ihre benutzerdefinierten Einheiten bleiben erhalten.",
+    "reset_confirm": "Wieder aktivieren",
+    "desc": "Alle Maßeinheiten sind im Rezept- und Vorratseditor verfügbar. Blenden Sie eine integrierte Einheit aus, um sie in den Auswahlfeldern auszublenden, oder fügen Sie benutzerdefinierte Einheiten hinzu. Das Ausblenden hat keine negativen Auswirkungen: Rezepte, in denen die Einheit bereits verwendet wird, funktionieren weiterhin als Freitext.",
+    "builtin_summary": "{builtins, plural, one {# eingebaut} other {# eingebaute}} · {hidden} verborgen",
+    "custom_count": "{count} benutzerdefiniert",
+    "filter_ph": "Einheiten nach Abkürzung oder Name filtern",
+    "no_match": "Es wurden keine Einträge gefunden, die mit „{filter}“ übereinstimmen.",
+    "builtin_badge": "Eingebaut",
+    "not_used": "Wird in keinem Rezept verwendet",
+    "used_in": "Verwendet in {count, plural, one {# Zutat} other {# Zutaten}}",
+    "hidden_in_pickers": "Versteckt in der Auswahl",
+    "visible_in_pickers": "Sichtbar in der Auswahl",
+    "empty_custom": "Es gibt noch keine benutzerdefinierten Einheiten.",
+    "abbr_ph": "Abk.",
+    "full_name_ph": "Vollständiger Name",
+    "new_abbr_ph": "Abk. (z. B. Kopf)",
+    "new_full_name_ph": "Vollständiger Name (optional)"
+  },
+  "wizard_ui": {
+    "prefs_desc": "Diese legen fest, wie Rezepte angezeigt werden und welche Einkaufseinheiten verwendet werden."
+  },
+  "bulk_import_dialog": {
+    "toast": {
+      "no_ai_saved": "Die KI hat für diese Zeile kein Rezept gespeichert.",
+      "pick_one_recipe": "Wähle mindestens ein Rezept aus, das du speichern möchtest."
+    },
+    "title": "Massenimport",
+    "dz_title": "Ziehen Sie die Dateien hierhin oder klicken Sie, um sie auszuwählen",
+    "cancel": "Abbrechen",
+    "select_all": "Alles auswählen",
+    "select_clean": "„Nur bereinigen“ auswählen",
+    "clear": "Löschen",
+    "saved_via_ai": "Mit KI gespeichert",
+    "skipped": "Übersprungen",
+    "no_text": "Kein Text",
+    "try_again": "Erneut versuchen"
+  },
+  "file_import_dialog": {
+    "toast": {
+      "unsupported_file": "Wählen Sie eine Bild-, PDF-, RTF-, TXT- oder MD-Datei aus."
+    },
+    "title": "Aus Datei importieren",
+    "pick_a_file": "Datei auswählen",
+    "use_camera": "Kamera verwenden",
+    "camera_sub": "Eine Seite aus einem Kochbuch fotografieren",
+    "cancel": "Abbrechen",
+    "done": "Erledigt",
+    "try_again": "Erneut versuchen"
+  },
+  "cookbook_import_dialog": {
+    "toast": {
+      "pick_pdf": "Wählen Sie eine PDF-Datei aus."
+    },
+    "title": "Kochbuch importieren",
+    "close": "Schließen",
+    "pick_cookbook_pdf": "Wähle ein Kochbuch (PDF)",
+    "cancel": "Abbrechen",
+    "try_again": "Erneut versuchen"
+  },
+  "recipe_comments": {
+    "toast": {
+      "comment_updated": "Kommentar aktualisiert"
+    },
+    "title": "Kommentare",
+    "cancel": "Abbrechen",
+    "save": "Speichern"
+  },
+  "cook_log_dialog": {
+    "version": "Hergestellt aus",
+    "version_hint": "(welche Version des Rezepts)",
+    "version_unknown": "Unbekannt (entstanden, bevor der erste Verlauf gespeichert wurde)",
+    "version_choose": "Wähle die von dir erstellte Version aus",
+    "version_choose_why": "Seitdem wurde eine ältere Version wiederhergestellt, daher geht aus dem Datum nicht hervor, um welche es sich dabei handelte.",
+    "version_current": "Version {n} (aktuell)",
+    "version_option": "Version {n}, gespeichert am {date}",
+    "date": "Datum",
+    "meal": "Mahlzeit",
+    "optional": "(optional)",
+    "notes": "Anmerkungen",
+    "notes_hint": "(Wie ist es ausgegangen?)",
+    "cancel": "Abbrechen"
+  },
+  "import_from_file": {
+    "toast": {
+      "unsupported": "Wählen Sie ein Bild, eine PDF-, RTF-, TXT-, MD- oder ZIP-Datei aus."
+    },
+    "title": "Aus Datei importieren",
+    "dz_title": "Ziehe die Dateien hierhin oder klicke sie, um auszuwählen",
+    "cancel": "Abbrechen"
+  },
+  "nutrition_facts": {
+    "title": "Nährwertangaben",
+    "serving_size": "Portionsgröße",
+    "amount_per_serving": "Menge pro Portion",
+    "per_100": "pro 100 {unit}",
+    "per_100_energy": "{value} pro 100 {unit}",
+    "per_100_from": "Die Werte pro 100 {unit} werden anhand einer Portion von {amount} berechnet.",
+    "per_100_unknown": "Pro 100 g – man muss wissen, wie viel das wiegt. Gib die Portionsgröße in Gramm oder Millilitern ein, um dies zu erfahren.",
+    "per_100_unknown_recipe": "Pro 100 g muss das Gewicht jeder Zutat angegeben werden: entweder eine Menge in Gramm oder ein Vorratsartikel mit der Angabe „Gramm pro Tasse“ oder eine Portion in Gramm."
+  },
+  "recipes_page": {
+    "toast": {
+      "paste_or_pick": "Fügen Sie zunächst ein Rezept ein oder wählen Sie eine Datei aus.",
+      "paste_file_unsupported": "Wählen Sie einen Paprika-Export oder eine JSON- bzw. HTML-Datei aus.",
+      "recipe_imported": "Rezept importiert",
+      "already_exists": "Dieses Rezept gibt es bereits. Es wird geöffnet.",
+      "already_exists_short": "Dieses Rezept gibt es bereits.",
+      "imported_no_steps": "Das Rezept wurde importiert, aber die Quelle enthielt keine Zubereitungsschritte. Füge diese im Editor hinzu.",
+      "archive_imported": "{count, plural, one {# Rezept} other {# Rezepte}} importiert",
+      "archive_imported_skipped": "{count, plural, one {# Rezept} other {# Rezepte}} importiert; {skipped, plural, one {# Duplikat übersprungen} other {# Duplikate übersprungen}}",
+      "archive_all_duplicates": "Es gibt nichts Neues zu importieren: {skipped, plural, one {# Rezept existiert bereits} other {alle # Rezepte existieren bereits}}",
+      "new_link_generated": "Neuer Link erstellt",
+      "link_revoked": "Link widerrufen",
+      "copied": "In die Zwischenablage kopiert",
+      "copy_failed": "Konnte nicht kopieren werden.",
+      "clipboard_unavailable": "Die Zwischenablage ist nicht verfügbar.",
+      "recipe_duplicated": "Rezept dupliziert",
+      "preparing_share": "Vorbereiten zum Teilen",
+      "deleted": "Rezept gelöscht"
+    },
+    "share_recipe": "Rezept teilen",
+    "share_cookbook": "Kochbuch teilen",
+    "share": "Teilen",
+    "add_to_cookbook": "Zum Kochbuch hinzufügen",
+    "cancel": "Abbrechen",
+    "save": "Speichern",
+    "opt_link_pantry": "Verknüpfe Zutaten mit deinen Vorräten",
+    "opt_apply_tags": "Tags aus der Quelle übernehmen",
+    "sort_recent": "Kürzlich zubereitet",
+    "sort_most": "Am häufigsten gekocht",
+    "sort_newest": "Neueste",
+    "retry": "Erneut versuchen",
+    "nothing_shared_yet": "Es wurde noch nichts mit dir geteilt",
+    "no_cookbooks_yet": "Noch keine Kochbücher",
+    "create_cookbook": "Kochbuch erstellen"
+  },
+  "recipe_editor_ct": {
+    "toast": {
+      "pick_video": "Wählen Sie eine Videodatei aus.",
+      "video_uploaded": "Video hochgeladen",
+      "draft_restored": "Entwurf wiederhergestellt",
+      "cant_restore_draft": "Der Entwurf konnte nicht wiederhergestellt werden.",
+      "name_required": "Geben Sie einen Namen ein."
+    },
+    "discard": "Verwerfen",
+    "restore": "Wiederherstellen",
+    "name_ph": "Bananenbrot",
+    "yield": "Ergiebigkeit",
+    "yield_hint": "(z. B. „12 Kekse“, „1 Laib“)",
+    "ingredients": "Zutaten",
+    "steps": "Schritte",
+    "category_hint_html": "Eine Kategorie pro Rezept. Die vollständige Liste verwalten unter <a href=\"#/manage\">Verwalten</a>.",
+    "nutrition": "Ernährung",
+    "nutrition_hint": "(pro Portion, optional)",
+    "video_instructions": "Videoanleitung",
+    "optional_hint": "(optional)",
+    "record": "Aufzeichnung",
+    "upload": "Hochladen",
+    "local_upload": "Lokaler Upload",
+    "external_url": "Externe URL",
+    "cancel": "Abbrechen",
+    "cat_modal_title": "Neue Kategorie erstellen",
+    "name": "Name",
+    "color": "Farbe",
+    "create": "Erstellen",
+    "add_step_photo_ph": "Ein Schritt-für-Schritt-Foto hinzufügen",
+    "done": "Erledigt"
   }
 }
