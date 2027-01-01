@@ -4,6 +4,8 @@ import { localizeDataUrl } from '../lib/image-localizer.js';
 import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 import db from '../db.js';
+import { noteEmailChange } from '../lib/link-grant.js';
+import { isWeakRecoveryToken } from '../lib/session-secret.js';
 import { wrap } from '../logger.js';
 import { signToken, sessionMaxAge, userMgmtActive, requireAuth, requireAdmin } from '../middleware/auth.js';
 import { listProviders as oidcListProviders, publicProvider as oidcPublicProvider, isPasswordLoginEnabled, listUserLinks } from '../lib/oidc.js';
@@ -121,6 +123,21 @@ function serverInstanceId() {
   return db.prepare(`SELECT value FROM app_config WHERE key = 'instance_id'`).get()?.value || null;
 }
 
+// An invite stands only while the admin who made it is still an admin: a
+// removed or demoted admin can't come back through a link made earlier.
+function inviteStands(invite) {
+  if (!invite || invite.used || new Date(invite.expires_at) < new Date()) return false;
+  if (invite.created_by == null) return false;
+  return db.prepare('SELECT role FROM users WHERE id = ?').get(invite.created_by)?.role === 'admin';
+}
+function dropInvitesBy(userId) {
+  db.prepare('DELETE FROM invite_tokens WHERE used = 0 AND created_by = ?').run(userId);
+}
+// A password set any other way ends the reset links already sent.
+function endResetLinks(userId) {
+  db.prepare('UPDATE password_reset_tokens SET used = 1 WHERE user_id = ?').run(userId);
+}
+
 router.get('/status', wrap((req, res) => {
   const active = userMgmtActive();
   // setup_required distinguishes a fresh install (no users, setup needed)
@@ -229,10 +246,14 @@ router.put('/profile', requireAuth, wrap((req, res) => {
   // A picture chosen with no connection arrives embedded in this request,
   // since there was nowhere to upload it to. It becomes a file here.
   const avatar_url = localizeDataUrl(req.body?.avatar_url);
+  const before = db.prepare('SELECT email FROM users WHERE id = ?').get(req.user.id) || {};
   db.prepare(
     `UPDATE users SET full_name=?, nickname=?, birthday=?, gender=?, avatar_url=?, email=? WHERE id=?`
   ).run(full_name || null, nickname || null, birthday || null, gender || null, avatar_url || null,
         email ? email.trim().toLowerCase() : null, req.user.id);
+  // An email changed here is the account's own word: single sign-on never
+  // links to the account by it (lib/link-grant.js).
+  noteEmailChange(req.user.id, before.email, email);
 
   const user = db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id);
   res.json({ user: safeUser(user) });
@@ -256,6 +277,7 @@ router.put('/password', requireAuth, wrap((req, res) => {
   }
 
   db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(bcrypt.hashSync(new_password, 12), req.user.id);
+  endResetLinks(req.user.id);
   // Rotate JWT (and its CSRF token) so existing sessions on other devices stop working.
   const updated = db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id);
   res.cookie('ct_token', signToken(updated), { ...COOKIE_OPTS, maxAge: sessionMaxAge() });
@@ -297,6 +319,7 @@ router.delete('/me', requireAuth, wrap((req, res) => {
   // CASCADE handles foods, meals, diary, settings, wellness_data, ai_chat_history, etc.
   // Tables with no FK to users(id) do not cascade — clear this user's rows.
   purgeUserRows(userId);
+  dropInvitesBy(userId);
   db.prepare('DELETE FROM users WHERE id = ?').run(userId);
   res.clearCookie('ct_token');
   res.json({ ok: true });
@@ -308,6 +331,7 @@ router.delete('/users/:id', requireAuth, requireAdmin, wrap((req, res) => {
   if (id === req.user.id) return res.status(400).json({ error: 'Cannot delete yourself' });
   // Tables with no FK to users(id) do not cascade — clear this user's rows.
   purgeUserRows(id);
+  dropInvitesBy(id);
   db.prepare('DELETE FROM users WHERE id = ?').run(id);
   res.json({ ok: true });
 }));
@@ -318,6 +342,7 @@ router.put('/users/:id/password', requireAuth, requireAdmin, wrap((req, res) => 
   const { new_password } = req.body;
   { const pwErr = validatePassword(new_password); if (pwErr) return res.status(400).json({ error: pwErr }); }
   db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(bcrypt.hashSync(new_password, 12), id);
+  endResetLinks(id);
   res.json({ ok: true });
 }));
 
@@ -371,12 +396,14 @@ router.put('/users/:id/role', requireAuth, requireAdmin, wrap((req, res) => {
     }
   }
   db.prepare('UPDATE users SET role = ? WHERE id = ?').run(role, id);
+  if (role !== 'admin') dropInvitesBy(id);
   res.json({ ok: true });
 }));
 
 // ── Admin: disable user management (delete all users) ─────────────────────
 router.delete('/management', requireAuth, requireAdmin, wrap((req, res) => {
   db.prepare('DELETE FROM users').run();
+  db.prepare('DELETE FROM invite_tokens').run();
   // Tables without an FK to users(id) survive the cascade — clear them too.
   purgeUnreferencedUserData();
   // Persist intent: this was an explicit disable, not a fresh install.
@@ -392,7 +419,8 @@ router.delete('/management', requireAuth, requireAdmin, wrap((req, res) => {
 // Requires RECOVERY_TOKEN env var to prevent unauthenticated account wipes.
 router.post('/recover', rateLimitLogin, wrap((req, res) => {
   if (req.user) return res.status(400).json({ error: 'You are already signed in. Use Settings to disable user management.' });
-  const token = process.env.RECOVERY_TOKEN;
+  // A value copied from the examples is public: it recovers nothing.
+  const token = isWeakRecoveryToken(process.env.RECOVERY_TOKEN) ? '' : process.env.RECOVERY_TOKEN;
   if (!token) return res.status(503).json({ error: 'Recovery not available. Set RECOVERY_TOKEN environment variable.' });
   // Constant-time comparison to defeat timing-attack guesses against the token.
   const provided = req.body?.token || '';
@@ -402,6 +430,7 @@ router.post('/recover', rateLimitLogin, wrap((req, res) => {
     return res.status(403).json({ error: 'Invalid recovery token.' });
   }
   db.prepare('DELETE FROM users').run();
+  db.prepare('DELETE FROM invite_tokens').run();
   // Tables without an FK to users(id) survive the cascade — clear them too.
   purgeUnreferencedUserData();
   // Same single_user_mode flag as DELETE /management — recovery is an
@@ -426,7 +455,7 @@ router.post('/forgot-password', rateLimitLogin, wrap(async (req, res) => {
     res.json({ ok: true });
   };
   if (!email) return respondOk();
-  if (!isEmailConfigured()) return respondOk();
+  if (!isEmailConfigured() || !isPasswordLoginEnabled()) return respondOk();
 
   const user = db.prepare('SELECT * FROM users WHERE email = ?').get(email.trim().toLowerCase());
   if (!user) return respondOk();
@@ -450,6 +479,9 @@ router.post('/forgot-password', rateLimitLogin, wrap(async (req, res) => {
 
 // ── Reset password (via token) ─────────────────────────────────────────────
 router.post('/reset-password', wrap((req, res) => {
+  if (!isPasswordLoginEnabled()) {
+    return res.status(403).json({ error: 'Password login is disabled. Use Single Sign-On instead.' });
+  }
   const { token, password } = req.body;
   if (!token || !password) return res.status(400).json({ error: 'Token and password required' });
   { const pwErr = validatePassword(password); if (pwErr) return res.status(400).json({ error: pwErr }); }
@@ -459,7 +491,7 @@ router.post('/reset-password', wrap((req, res) => {
   if (new Date(row.expires_at) < new Date()) return res.status(400).json({ error: 'Reset link has expired' });
 
   db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(bcrypt.hashSync(password, 12), row.user_id);
-  db.prepare('UPDATE password_reset_tokens SET used = 1 WHERE token = ?').run(token);
+  endResetLinks(row.user_id);
 
   const user = db.prepare('SELECT * FROM users WHERE id = ?').get(row.user_id);
   res.cookie('ct_token', signToken(user), COOKIE_OPTS);
@@ -528,6 +560,7 @@ router.post('/accept-invite', wrap((req, res) => {
   const invite = db.prepare('SELECT * FROM invite_tokens WHERE token = ?').get(token);
   if (!invite || invite.used) return res.status(400).json({ error: 'Invalid or already used invite link' });
   if (new Date(invite.expires_at) < new Date()) return res.status(400).json({ error: 'Invite link has expired' });
+  if (!inviteStands(invite)) return res.status(400).json({ error: 'This invite is no longer valid. Ask an admin for a new one.' });
 
   // Belt-and-suspenders: re-check email isn't taken since the invite was created.
   if (invite.email) {
@@ -568,7 +601,7 @@ router.get('/validate-token', wrap((req, res) => {
 
   if (type === 'invite') {
     const row = db.prepare('SELECT * FROM invite_tokens WHERE token = ?').get(token);
-    if (!row || row.used || new Date(row.expires_at) < new Date()) return res.status(400).json({ error: 'Invalid or expired link' });
+    if (!inviteStands(row)) return res.status(400).json({ error: 'Invalid or expired link' });
     return res.json({ ok: true, email: row.email || null, role: row.role });
   }
 

@@ -106,7 +106,9 @@ services:
       - ./data/db:/data/db
       - ./data/uploads:/data/uploads
     environment:
-      - JWT_SECRET=change-me-to-a-long-random-string
+      # Sessions are signed with a key the server makes and keeps next to the database.
+      # To set your own (openssl rand -base64 48):
+      # - JWT_SECRET=
       - DB_PATH=/data/db/cooktrace.db
       - UPLOADS_PATH=/data/uploads
       # OIDC (optional): uncomment and fill in for SSO
@@ -134,7 +136,7 @@ The most-asked knobs. Full list at [docs/self-hosting/env-vars](https://traceapp
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `JWT_SECRET` | - | Signing key for auth tokens. Required when user management is on. |
+| `JWT_SECRET` | a generated `session-secret.key` next to the database | Secret that sessions are signed with. A long random string (`openssl rand -base64 48`). |
 | `DB_PATH` | `/data/db/cooktrace.db` | SQLite file inside the container. |
 | `UPLOADS_PATH` | `/data/uploads` | Uploaded images and server-side backups. |
 | `PORT` | `3003` | Port the server listens on inside the container (3001 before 1.3.0). |

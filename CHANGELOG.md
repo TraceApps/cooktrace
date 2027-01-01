@@ -9,6 +9,24 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [1.4.2] - 2027-01-01
+
+Security release, with the fixes that matter most from the 1.5.0 development builds. Update as soon as you can.
+
+> **Upgrade note.** If your server runs without `JWT_SECRET`, or with the value from the examples, everyone signs in once more after the update, and the Android app and the watch sign in again too. A server with its own long random `JWT_SECRET` keeps its sessions. If your server was reachable from the internet with a public secret, look over the accounts in Settings, Users after updating.
+
+### Security
+
+- **Sessions are no longer signed with a public value.** A server started without `JWT_SECRET`, or with the example value from the README, signed its sessions with a value anyone can read in the source, so anyone who could reach the server could sign themselves in as any account, an admin included. CookTrace now makes its own secret the first time it starts, keeps it in `session-secret.key` next to the database, and treats every value from the examples as not set. Keys and tokens saved in Settings that the public value locked are locked again with the server's own. Reported by @furkan-arslan-sec.
+- **Another account's recipe can no longer be added to your shopping list.** On a server with accounts, Add to Shopping List took any recipe's number and copied its ingredients, also for a recipe you couldn't open. It now answers only for recipes that are yours or shared with you ([#110](https://github.com/TraceApps/cooktrace/issues/110), reported by @carfeii).
+- **An address can no longer carry markup into the invite and reset pages.** The address or username shown there is plain text now.
+- **An email an account set itself no longer links single sign-on.** With "link by verified email" on, an account could put someone else's address in its Profile and receive that person's first single sign-on. An address changed in Profile, or one the identity provider didn't vouch for, now links nothing: the person links the provider themselves in Profile, Linked Accounts.
+- **Invitations end with the admin who made them, and reset links end when the password changes.** An invitation made by an admin who was later removed or made a regular user no longer works, a password changed any other way ends the reset links already sent, and with password sign-in turned off a reset link no longer signs anyone in.
+- **A `RECOVERY_TOKEN` copied from the examples recovers nothing.** It counts as not set.
+- **Dependency updates.** Non-breaking updates to the packages with open advisories. `npm audit` reports 0 for what the app itself uses. Still open: the HTML parser packages under `cheerio` on the server (`css-what`, `domutils`, `parse5`) and build-only tools (`glob`, `minimatch`, `tar`), whose fixes need larger upgrades than a patch release can take.
+
+---
+
 ## [1.4.1] - 2026-10-22
 
 Patch release. Android sync that keeps your edits, earlier versions of a recipe when two devices disagree, imports from Tandoor and Paprika that work, single sign-on fixes, share links that open for everyone, and a round of security fixes (two rated critical).

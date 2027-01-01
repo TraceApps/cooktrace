@@ -17,8 +17,8 @@ android {
         minSdkVersion 30
         targetSdkVersion rootProject.ext.targetSdkVersion
         // Its own numbering; the name tracks the phone app it pairs with.
-        versionCode 3
-        versionName "1.4.1"
+        versionCode 4
+        versionName "1.4.2"
     }
 
     buildFeatures {
