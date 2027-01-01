@@ -388,6 +388,10 @@ app.listen(PORT, async () => {
     logger.warn(`[inline-photos] repair skipped: ${e.message}`);
   });
 
+  // Stored keys and tokens that a public secret locked get this server's own (lib/relock-stored.js).
+  import('./lib/relock-stored.js').then(({ relockStored }) => { relockStored(db); })
+    .catch(e => logger.warn(`[secrets] not locked again: ${e.message}`));
+
   // Secrets people saved in their settings before #92 are stored encrypted.
   import('./lib/secret-settings.js').then(({ sealStoredSecrets }) => {
     const n = sealStoredSecrets(db);

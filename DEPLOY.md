@@ -6,7 +6,7 @@
 git clone https://github.com/traceapps/cooktrace.git
 cd cooktrace
 cp .env.example .env
-# Edit .env, at minimum set JWT_SECRET to a long random value
+# Edit .env if you want to: everything in it is optional
 docker compose up -d
 # Open http://localhost:3003
 ```
@@ -96,11 +96,14 @@ newer version is always allowed. Downgrading requires an uninstall.
 
 ## Environment variables
 
-See [.env.example](.env.example) for the full list. Required for any
-multi-user deploy:
+See [.env.example](.env.example) for the full list. The session secret:
 
-- `JWT_SECRET` — long random string (64+ chars). Rotating this invalidates
-  every existing session.
+- `JWT_SECRET`: the secret sessions are signed with, a long random string
+  (`openssl rand -base64 48`). Unset (or left at a value from the examples),
+  CookTrace makes its own the first time it starts and keeps it in
+  `session-secret.key` next to the database, readable by the server only.
+  Keep that file with your data: without it everyone signs in again.
+  Changing `JWT_SECRET` also signs everyone out.
 
 Recommended:
 

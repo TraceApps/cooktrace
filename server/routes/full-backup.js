@@ -26,6 +26,7 @@ import { effectiveTimeZone, nextBackupAt, backupFileStamp, newestFirst } from '.
 import { logAfterRestore as logTwoStepAfterRestore } from '../lib/two-step.js';
 import { keepSessionVersions } from '../lib/session-version.js';
 import { sealStoredSecrets } from '../lib/secret-settings.js';
+import { relockStored } from '../lib/relock-stored.js';
 
 const router = express.Router();
 router.use(requireAuth);
@@ -426,6 +427,8 @@ function restoreFromZip(zip) {
   logTwoStepAfterRestore();
   // A backup from before #92 holds secrets in the clear: stored encrypted.
   try { sealStoredSecrets(db); } catch (e) { logger.warn(`[secrets] not sealed after restore: ${e.message}`); }
+  // A backup from a server that ran on a public secret: locked with this one's own.
+  try { relockStored(db); } catch (e) { logger.warn(`[secrets] not locked again after restore: ${e.message}`); }
   if (left) logger.warn(`[backup] restore: ${left} row(s) didn't fit this version's tables and were left out`);
   return left;
 }
