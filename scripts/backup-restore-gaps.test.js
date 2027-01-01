@@ -307,8 +307,9 @@ test('a sign-in provider from an older backup comes back', { skip }, async () =>
 
 // Every table is in the backup, so one added later can't go missing from a
 // restore without this failing (columns come back by the table's own
-// list, _bulkRestoreSchemaDriven). Short-lived or server-kept ones aren't.
-const NOT_BACKED_UP = new Set(['oauth_state', 'sync_deletions', 'password_reset_tokens', 'notification_log', 'create_keys', 'oidc_link_grants']);
+// list, _bulkRestoreSchemaDriven). Short-lived or server-kept ones aren't
+// (ended_sessions: which sessions Sign Out ended, lib/ended-sessions.js).
+const NOT_BACKED_UP = new Set(['oauth_state', 'sync_deletions', 'password_reset_tokens', 'notification_log', 'create_keys', 'oidc_link_grants', 'ended_sessions']);
 test('every table is backed up', { skip }, async () => {
   const { readFileSync } = await import('node:fs');
   const src = readFileSync(new URL('../server/routes/full-backup.js', import.meta.url), 'utf8');

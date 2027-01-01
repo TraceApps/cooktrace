@@ -26,6 +26,7 @@ const SERVER_SKIP = {
   password_reset_tokens: 'single use, expire quickly',
   notification_log: 'restoring it would send or silence notifications',
   oidc_link_grants: 'a link in flight, good for minutes',
+  ended_sessions: 'which sessions Sign Out ended: throwaway, gone once they would have run out',
   create_keys: 'moved into the rows themselves',
   sync_deletions: 'what devices are told is gone: kept through a restore, not taken from the backup',
 };

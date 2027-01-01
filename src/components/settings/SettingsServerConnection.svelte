@@ -24,7 +24,7 @@
   } from '../../lib/platform.js';
   import {
     checkServer, checkPagesCanRead, discoverSignIn, passwordSignIn, accountFor, explainSignInError, createSignInOptions,
-    openSsoForConnect, forgetSsoConnect, ssoConnectResult, keepSsoLogoutHint, leaveServer,
+    openSsoForConnect, forgetSsoConnect, ssoConnectResult, keepSsoLogoutHint, leaveServer, endServerSession,
   } from '../../lib/server-signin.js';
   import { _ } from 'svelte-i18n';
   import { showError, showSuccess } from '../../stores/toast.js';
@@ -346,6 +346,9 @@
     // flip the mode, so the user can retry without re-entering creds.
     // If they really want to bail entirely they can hit Disconnect once
     // in server mode.
+    // The sign-in just made is given up: it ends at the server too, not
+    // waited for (lib/server-signin.js, best effort).
+    endServerSession(_pendingServerUrl, getAuthToken());
     mergeStep = null;
     _pendingServerUrl = '';
     localCounts = null;

@@ -5,7 +5,7 @@ import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 import db from '../db.js';
 import { wrap } from '../logger.js';
-import { signToken, sessionMaxAge, userMgmtActive, setupRequired, requireAuth, requireAdmin } from '../middleware/auth.js';
+import { signToken, sessionMaxAge, userMgmtActive, setupRequired, requireAuth, requireAdmin, endRequestSession } from '../middleware/auth.js';
 import { listProviders as oidcListProviders, publicProvider as oidcPublicProvider, isPasswordLoginEnabled, listUserLinks } from '../lib/oidc.js';
 import { sendPasswordReset, sendInvite, isEmailConfigured } from '../email.js';
 import { estimate as estimatePasswordStrength, STRONG_MIN_SCORE } from '../lib/password-strength.js';
@@ -250,7 +250,11 @@ router.post('/login', rateLimitLogin, wrap((req, res) => {
 }));
 
 // ── Logout ─────────────────────────────────────────────────────────────────
+// The session ends at the server too, so a copy of it stops working
+// (lib/ended-sessions.js). With no session, or one that isn't ours, the
+// answer is ok all the same.
 router.post('/logout', (req, res) => {
+  endRequestSession(req);
   res.clearCookie('ct_token');
   res.json({ ok: true });
 });
