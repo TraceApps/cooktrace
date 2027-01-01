@@ -52,6 +52,10 @@ import { isPrivateUploadPath, UPLOAD_RESPONSE_HEADERS } from './lib/upload-paths
 import { publicPageHtml } from './lib/public-recipe-meta.js';
 
 // Seed config from env vars if provided (env vars take priority over UI)
+// Stored keys and tokens that a public secret locked get this server's own (lib/relock-stored.js).
+import('./lib/relock-stored.js').then(({ relockStored }) => { relockStored(db); })
+  .catch(e => console.warn(`[secrets] not locked again: ${e.message}`));
+
 seedSmtpFromEnv();
 seedAiFromEnv();
 seedOidcFromEnv();

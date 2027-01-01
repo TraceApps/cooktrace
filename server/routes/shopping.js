@@ -346,6 +346,8 @@ router.post('/from-recipe/:id', wrap((req, res) => {
   const u = uid(req);
   const recipeId = parseInt(req.params.id, 10);
   if (!Number.isFinite(recipeId)) return res.status(400).json({ error: 'Invalid id' });
+  // Only a recipe this account owns or was shared: the same rule as linking one elsewhere.
+  if (linkableRecipeId(recipeId, u) == null) return res.status(404).json({ error: 'Recipe not found' });
 
   const recipe = db.prepare(`SELECT * FROM recipes WHERE id = ? AND deleted_at IS NULL`).get(recipeId);
   if (!recipe) return res.status(404).json({ error: 'Recipe not found' });

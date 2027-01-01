@@ -12,6 +12,7 @@
  *   POST   /api/full-backup/upload-restore (multipart `backup` field)
  */
 import express from 'express';
+import '../lib/link-grant.js'; // makes sure user_email_changes is there
 import path from 'path';
 import fs from 'fs';
 import os from 'os';
@@ -216,6 +217,7 @@ function dumpDatabase() {
     // TODO(review): should invite_tokens be included in backups? Rows
     // may be expired or already-used by the time the restore runs.
     invite_tokens:         _selectIfExists('invite_tokens'),
+    user_email_changes:    _selectIfExists('user_email_changes'),
   };
 }
 
@@ -338,6 +340,17 @@ function restoreFromZip(zip) {
     _restoreTable('recipe_versions',       data.recipe_versions);
     // See TODO(review) in dumpDatabase — pending invitations only.
     _restoreTable('invite_tokens',         data.invite_tokens);
+
+    // An email an account set itself (lib/link-grant.js): without its row,
+    // the restored account's address would link single sign-on again.
+    try { db.prepare('DELETE FROM user_email_changes').run(); } catch {}
+    {
+      const ids = new Set(db.prepare('SELECT id FROM users').all().map((u) => u.id));
+      const insEmailChange = db.prepare(`INSERT OR IGNORE INTO user_email_changes (user_id, email, previous_email, changed_at, confirmed_at, confirmed_email) VALUES (@user_id, @email, @previous_email, @changed_at, @confirmed_at, @confirmed_email)`);
+      for (const c of (data.user_email_changes || []).filter((x) => ids.has(x?.user_id))) {
+        insEmailChange.run({ email: null, previous_email: null, confirmed_at: null, confirmed_email: null, changed_at: Date.now(), ...c });
+      }
+    }
 
     // OIDC — restore only when target tables exist.
     try {
