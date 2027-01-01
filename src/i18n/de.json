@@ -197,7 +197,7 @@
   "settings": {
     "appearance": {
       "section": "Aussehen",
-      "theme": "Thema",
+      "theme": "Design",
       "accent_color": "Akzentfarbe",
       "navigation_style": "Navigationsstil"
     },
@@ -534,7 +534,7 @@
     "nav": {
       "skip": "Überspringen",
       "get_started": "Erste Schritte",
-      "next": "Weiter",
+      "next": "Nächster",
       "finish": "Fertigstellen"
     },
     "welcome": {
@@ -827,7 +827,7 @@
       "name_required": "Geben Sie einen Namen ein.",
       "create_failed": "Das Token konnte nicht erstellt werden",
       "revoke_failed": "Das Token konnte nicht widerrufen werden",
-      "revoked": "Token widerrufen",
+      "revoked": "Token wurde widerrufen",
       "copied": "In die Zwischenablage kopiert",
       "copy_failed": "Konnte es nicht kopieren."
     }
@@ -1004,7 +1004,7 @@
       "admin": "Admin"
     },
     "appearance": {
-      "theme": "Thema",
+      "theme": "Design",
       "accent_color": "Akzentfarbe",
       "navigation_style": "Navigationsstil",
       "persistent_sidebar": "Permanente Seitenleiste",
@@ -1015,7 +1015,7 @@
       "page_banners_desc": "Kopfzeilenstil am oberen Rand jeder Seite. „Animiert“ ist eine kompakte Leiste mit Farbverlauf und einem ausgewählten Bewegungsstil; „Farbverlauf“ ist dieselbe Leiste, jedoch statisch; „Aus“ ist eine schlichte Kopfzeile im Glas-Look.",
       "banner_animated": "Animiert",
       "banner_gradient": "Farbverlauf",
-      "banner_off": "Aus",
+      "banner_off": "Ausgeschaltet",
       "animation_style_desc": "„Shimmer“ ist ein sanftes, weißes Fließen, „Drift“ eine langsame Farbwechselbewegung, „Pulse“ ein sanftes Atmen und „Aurora“ eine sanft getönte Lichtwolke. Alle stehen ganz im Zeichen von „Animationen reduzieren“.",
       "anim_shimmer": "Shimmer",
       "anim_drift": "Drift",
@@ -1043,7 +1043,7 @@
       "url_engine_desc_smart_html": "<strong>Smart</strong> übermittelt die Seite an Ihre Trace-KI. Das geht zwar langsamer und verbraucht Ihr KI-Kontingent, aber es werden Rezepte von Websites abgerufen, die Scraper blockieren oder ihre Inhalte in nicht standardkonformem Markup verbergen.",
       "engine_standard": "Standard",
       "engine_enhanced": "Enhanced",
-      "engine_enhanced_server_suffix": " (server required)",
+      "engine_enhanced_server_suffix": " (Server erforderlich)",
       "engine_smart": "Smart",
       "engine_smart_required_suffix": " (Trace AI required)",
       "smart_note": "„Smart“ leitet jeden URL-Import an deine KI weiter, die das Token-Kontingent deines Anbieters beansprucht. Die Modi „Standard“ und „Erweitert“ sind kostenlos und decken die meisten Websites ab; Du solltest „Smart“ daher nur als Ausweichlösung nutzen.",
@@ -1297,7 +1297,7 @@
   },
   "settings_import_ct": {
     "import_section": "Aus einer anderen App importieren",
-    "import_desc_html": "Laden Sie einfach eine ZIP-Datei mit einem <strong>Mealie</strong>-Backup, einen <strong>Tandoor</strong>-Export oder ein <strong>Paprika</strong> <code>.paprikarecipes</code> Datei hoch. Wir scannen die Datei, zeigen Ihnen den gesamten Inhalt an und lassen Sie auswählen, welche Rezepte Sie importieren möchten.",
+    "import_desc_html": "Laden Sie einfach eine ZIP-Datei mit einem <strong>Mealie</strong>-Backup, einen <strong>Tandoor</strong>-Export oder ein <strong>Paprika</strong> <code>.paprikarecipes</code>-Datei hoch. Wir scannen die Datei, zeigen dir den gesamten Inhalt an und lassen dich auswählen, welche Rezepte du importieren möchtest.",
     "select_all": "Alles auswählen",
     "select_none": "Keine auswählen",
     "transfer_images": "Bilder aus dem Archiv übertragen",
@@ -1308,7 +1308,7 @@
     "import_another": "Ein anderes importieren",
     "dup_label": "Wenn ein Rezept bereits vorhanden ist",
     "opt_skip": "Überspringen",
-    "summary_all": "Importiert {count, plural, one {# Rezept} other {# Rezepte}}",
+    "summary_all": "{count, plural, one {# Rezept} other {# Rezepte}} importiert",
     "summary_partial": "{imported} von {total} Rezepten importiert",
     "summary_find": "Sie finden sie auf der Registerkarte „Rezepte“.",
     "summary_dupes": "{count, plural, one {# Duplikat übersprungen} other {# Duplikate übersprungen}}",
@@ -1474,7 +1474,20 @@
   },
   "import_url_dialog": {
     "toast": {
-      "recipe_imported": "Rezept importiert"
-    }
+      "recipe_imported": "Rezept importiert",
+      "url_batch_limit": "Bis zu 100 URLs pro Stapel. In kleinere Stapel aufteilen.",
+      "pick_one_url": "Wähle mindestens eine URL aus, die du speichern möchtest.",
+      "already_exists": "Dieses Rezept gibt es bereits. Wird geöffnet.",
+      "already_exists_short": "Dieses Rezept gibt es bereits.",
+      "imported_no_steps": "Das Rezept wurde importiert, aber die Quelle enthielt keine Zubereitungsschritte. Füge diese im Editor hinzu."
+    },
+    "title": "Von URL importieren",
+    "link_to_pantry": "Zutaten mit den Vorräten verknüpfen",
+    "apply_tags": "Tags aus der Quelle übernehmen",
+    "import_source_category": "Quell-Kategorie importieren",
+    "cancel": "Abbrechen",
+    "select_all": "Alles auswählen",
+    "clear": "Löschen",
+    "failed": "Fehlgeschlagen"
   }
 }
