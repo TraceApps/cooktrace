@@ -1104,15 +1104,15 @@
             <p class="share-empty">{$_('recipes_ui.no_other_users')}</p>
           {:else}
             <ul class="peer-list">
-              {#each cookbookSharePeers as p (p.user_id)}
+              {#each cookbookSharePeers as p (p.id)}
                 <li class="peer-row">
-                  <span class="peer-name" dir="auto">{p.full_name || p.username}</span>
+                  <span class="peer-name" dir="auto">{p.name || p.username}</span>
                   <span class="peer-handle">@{p.username}</span>
                   <label class="peer-check">
                     <input type="checkbox"
-                      checked={cookbookShareGrants.has(p.user_id)}
+                      checked={cookbookShareGrants.has(p.id)}
                       disabled={cookbookShareBusy}
-                      on:change={() => toggleCookbookShareUser(p.user_id)} />
+                      on:change={() => toggleCookbookShareUser(p.id)} />
                     <span>{$_('recipes_page.share')}</span>
                   </label>
                 </li>

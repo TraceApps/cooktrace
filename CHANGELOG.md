@@ -9,6 +9,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
+- **Cookbooks can be shared with other users again.** The cookbook sharing dialog read the peer list under the wrong field names, so selecting a user sent an empty id and the grant failed. It now uses each user's id and display name, as recipe sharing does. Thanks @jesusjmma (#134).
 - **Brackets inside brackets in an imported ingredient go to the note.** "1 onion (, diced (or 1 teaspoon onion powder))" left "onion)" as the name, so the pantry got an item called that. Thanks @tmzhuang for the recipes ([discussion #57](https://github.com/TraceApps/cooktrace/discussions/57)).
 
 ### Security
